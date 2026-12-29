@@ -1,0 +1,69 @@
+# Fabrique EloBot Code sur chaque système et l'essaie avec un faux modèle. À la publication d'une version, le résultat y est ajouté :
+# c'est là que code/get.py va le chercher.
+name: EloBot Code
+on:
+  pull_request:
+    paths: ["code/**", "tests/test_code.py", ".github/workflows/elobot-code.yml"]
+  release:
+    types: [published]
+  workflow_dispatch:
+concurrency:
+  group: code-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: write
+env:
+  GH_TOKEN: ${{ github.token }}
+  TAG: ${{ github.event.release.tag_name }}
+
+jobs:
+  program:
+    name: ${{ matrix.system }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-2025, system: windows-x64, exe: elobot-code.exe }
+          - { os: ubuntu-22.04, system: linux-x64, exe: elobot-code }        # la plus ancienne : le programme marche aussi sur les plus récentes
+          - { os: macos-15, system: macos-arm64, exe: elobot-code }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.12" }
+      - run: python code/build.py
+      - name: Essai avec un faux modèle
+        run: python -X utf8 -m unittest tests.test_code -v
+      - run: python -m zipfile -c "elobot-code-${{ matrix.system }}.zip" "code/bin/${{ matrix.exe }}"
+      - if: github.event_name == 'release'
+        run: gh release upload "$TAG" "elobot-code-${{ matrix.system }}.zip" --clobber
+
+  page:
+    name: page web
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.12" }
+      - run: pip install --quiet pillow==13.0.0
+      - run: python code/web.py
+      - run: cd code/web && zip -qr ../../elobot-code-web.zip .
+      - if: github.event_name == 'release'
+        run: gh release upload "$TAG" elobot-code-web.zip --clobber
+
+  sums:                                                    # en dernier : sans cette liste, code/get.py considère la version comme pas prête
+    if: github.event_name == 'release'
+    needs: [program, page]
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "elobot-code-*.zip"
+          sha256sum elobot-code-*.zip | tee SHA256SUMS
+          gh release upload "$TAG" SHA256SUMS -R "$GITHUB_REPOSITORY" --clobber

@@ -1,0 +1,46 @@
+# Installe EloBot sur une machine neuve de chaque système, comme le ferait une personne, puis lance les tests.
+name: Tests
+on:
+  pull_request:
+  workflow_dispatch:
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04, windows-2025, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Installation (Linux, macOS)
+        if: runner.os != 'Windows'
+        run: |
+          ./install.sh --no-code
+          "$HOME/.local/bin/elobot" --version
+      - name: Installation (Windows)
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: |
+          call install.cmd --no-code
+          if errorlevel 1 exit /b 1
+          powershell -NoProfile -Command "if ([Environment]::GetEnvironmentVariable('Path','User') -notlike '*%CD%\bin*') { exit 1 }"
+      - name: Tests (Linux, macOS)
+        if: runner.os != 'Windows'
+        run: PolyStrata/terminal/.venv/bin/python -X utf8 -m unittest discover -t . -s tests -v
+      - name: Tests (Windows)
+        if: runner.os == 'Windows'
+        run: PolyStrata\terminal\.venv\Scripts\python.exe -X utf8 -m unittest discover -t . -s tests -v
+      - name: Retrait de la commande
+        shell: bash
+        run: |
+          py=PolyStrata/terminal/.venv/bin/python; [ -x "$py" ] || py=PolyStrata/terminal/.venv/Scripts/python.exe
+          "$py" install.py --uninstall
+          [ ! -e "$HOME/.local/bin/elobot" ]
