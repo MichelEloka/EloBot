@@ -21,7 +21,7 @@ from pathlib import Path
 
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from elobot import core  # noqa: E402
+from elobot import __version__, antchonk, core  # noqa: E402
 from elobot.core import DATA, MAC, WIN, EloError  # noqa: E402
 
 CACHE = DATA / "catalog.json"
@@ -57,7 +57,7 @@ ABOUT = {
     "glm": "GLM 5.3 Flash. Son moteur n'existe pas sous Windows.",
     "deepseek": "DeepSeek V4 Flash. Son moteur n'existe pas sous Windows.",
     "qwen3next": "Qwen3-Next 80B. Son moteur n'existe pas sous Windows.",
-    "nemochonk": "Mistral 5 Nano. Son moteur n'existe pas sous Windows.",
+    "nemochonk": "Mistral 5 Nano. Sous Windows, il demande une carte RTX 30, 40 ou 50 d'au moins 8 Go.",
     # les familles qui passent par le moteur de Strata
     "strata/nemochonk": "Mistral 5 Nano : 95 milliards de paramètres, 7 actifs. Lit les images.",
     "strata/inkling-2-mini": "Le petit modèle de Thinking Machines, en versions de 1 à 4 bits.",
@@ -68,7 +68,7 @@ ABOUT = {
     "strata/deepseek41": "DeepSeek V4.1 Flash, le plus gros de la liste. Demande beaucoup de RAM.",
     "strata/hy4-flash": "Le très grand modèle de Tencent, dans les versions de Strata.",
 }
-ORDER = ["qwen4-gsq", "qwen4-gsq-swift", "qwen4", "strata/qwen4-35b-a3b", "strata/glimmer", "strata/inkling-2-mini", "strata/nemochonk",
+ORDER = ["qwen4-gsq", "qwen4-gsq-swift", "qwen4", "strata/qwen4-35b-a3b", "strata/glimmer", "strata/inkling-2-mini", "strata/nemochonk", "nemochonk",
          *(k for k in ABOUT if not k.startswith("strata/")), "strata/ornith", "strata/hy4-flash", "strata/ling-3.2-air", "strata/deepseek41"]
 # sur Mac, la liste du moteur s'arrête à Qwen3.8 et Hy4, mais son installeur accepte aussi ces familles (docs/MAC.md de PolyStrata)
 MAC_FAMILIES = ("qwen36", "gemma4", "ornith", "tiel", "minicpmv", "lfm25", "inkling", "glm", "deepseek")
@@ -138,7 +138,7 @@ def _fit(need: float, ram: float, vram: float) -> str:
 def _strata_mcp():
     """(le module, l'outil) de gestion des modèles du moteur en cours."""
     strata = core.RUN_ENGINE == "strata"
-    t = core.strata_root() if strata else core.engine_root()
+    t = core.root(core.RUN_ENGINE)
     for p in (str(t / "tools"), str(t)):
         if p not in sys.path:
             sys.path.insert(0, p)
@@ -152,13 +152,14 @@ def _installed_tags() -> dict:
             for r in core.installed()}
 
 
-def _merge(poly: dict, strata: dict) -> dict:
-    """Tout PolyStrata, plus ce que seul Strata propose. Une famille que PolyStrata n'a que sous Linux est prise dans Strata."""
-    have = {f["family"]: f for f in poly["families"]}
+def _merge(poly: dict, strata: dict, alone: dict | None) -> dict:
+    """Tout PolyStrata, plus ce que seul Strata propose. Une famille que PolyStrata n'a que sous Linux est prise dans Strata.
+    `alone` : celle d'Antchonk quand il marche ici ; elle remplace celle de PolyStrata."""
+    have = {f["family"]: f for f in [*poly["families"], *([alone] if alone else [])]}
     for f in strata.get("families") or []:
         name = f["family"].removeprefix("strata/")
         twin = have.get(SAME.get(name, name))
-        if twin and all(z["fit"] != "linux" for z in twin["sizes"]) and {z["model"] for z in f["sizes"]} <= {z["model"] for z in twin["sizes"]}:
+        if twin and twin is not alone and all(z["fit"] != "linux" for z in twin["sizes"]) and {z["model"] for z in f["sizes"]} <= {z["model"] for z in twin["sizes"]}:
             continue
         if twin and all(z["fit"] == "linux" for z in twin["sizes"]):
             have.pop(twin["family"])
@@ -170,9 +171,8 @@ def _merge(poly: dict, strata: dict) -> dict:
 
 
 def _list_with(engine: str) -> subprocess.Popen:
-    root = core.strata_root() if engine == "strata" else core.engine_root()
     return subprocess.Popen([core.python(engine), "-X", "utf8", str(Path(__file__).resolve()), "list"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                            stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace", cwd=str(root), env=core.engine_env(engine),
+                            stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace", cwd=str(core.root(engine)), env=core.engine_env(engine),
                             creationflags=subprocess.CREATE_NO_WINDOW if WIN else 0)
 
 
@@ -191,13 +191,13 @@ def _read_list(p: subprocess.Popen) -> dict:
 def catalog(fresh: bool = False) -> dict:
     """Le catalogue, gardé quelques heures. Les modèles installés et la place libre sont toujours relus."""
     c = core.read_json(CACHE)
-    if fresh or not isinstance(c, dict) or time.time() - c.get("built", 0) > CACHE_S:
+    if fresh or not isinstance(c, dict) or time.time() - c.get("built", 0) > CACHE_S or c.get("version") != __version__:
         poly, strata = _list_with("poly"), _list_with("strata") if core.strata_home() else None
-        c = _read_list(poly)
+        c, alone = {**_read_list(poly), "version": __version__}, antchonk.family()
         try:
-            c = _merge(c, _read_list(strata) if strata else {})
+            c = _merge(c, _read_list(strata) if strata else {}, alone)
         except EloError as e:                          # Strata absent ou en cours de mise à jour : le reste du catalogue sert quand même
-            c = {**_merge(c, {}), "strata_problem": str(e)}
+            c = {**_merge(c, {}, alone), "strata_problem": str(e)}
         core.write_json(CACHE, c)
     have = _installed_tags()
     for f in c["families"]:
@@ -205,6 +205,8 @@ def catalog(fresh: bool = False) -> dict:
         for z in f["sizes"]:
             z["installed"] = have.get(f"{name}-{z['model']}".lower() + ("@strata" if strata else "")) or \
                 (z["installed"] if z["installed"] in have.values() else None)
+    if any(f["engine"] == "antchonk" for f in c["families"]):      # le même modèle dans Strata : montré seulement à qui l'y a déjà
+        c["families"] = [f for f in c["families"] if f["family"] != "strata/nemochonk" or any(z["installed"] for z in f["sizes"])]
     try:
         c["pc"]["disk_free_gb"] = round(shutil.disk_usage(core.engine_root()).free / 1e9, 1)
     except OSError:
@@ -247,18 +249,9 @@ def install_state() -> dict | None:
     j = core.read_json(JOB)
     if not isinstance(j, dict):
         return None
-    if j.get("state") == "running" and not _alive(j):
+    if j.get("state") == "running" and core.process(j) is None:
         j.update(state="failed", error="L'installation s'est arrêtée avant la fin. Relance-la : elle reprend où elle en était.")
     return j
-
-
-def _alive(j: dict) -> bool:
-    import psutil
-    try:
-        p = psutil.Process(int(j["pid"]))
-        return abs(p.create_time() - float(j["created"])) < 2 and p.is_running()
-    except (KeyError, TypeError, ValueError, psutil.Error):
-        return False
 
 
 PICTURES_GB = 10                                      # Qwen-Image Turbo et ses fichiers
@@ -269,13 +262,16 @@ def start_install(family: str, model: str, context: int | None = None, images: b
     `pictures` : aussi le modèle qui crée des images. `again` : déjà installé, seuls ses réglages changent."""
     f, z = resolve(family, model)
     if z["fit"] == "linux":
-        raise EloError(f"{f['title']} ne peut pas être installé sous Windows : son moteur n'existe pas pour ce système.")
-    free = shutil.disk_usage(core.engine_root()).free / 1e9
-    need = (0 if again else z["download_gb"]) + (PICTURES_GB if pictures else 0) + 8
+        raise EloError(f"Impossible sur ce PC. {f['about']}")
+    if f["engine"] == "antchonk":
+        antchonk.check_folder()
+    free = shutil.disk_usage(DATA if f["engine"] == "antchonk" else core.engine_root()).free / 1e9
+    need = (0 if again else antchonk.download_gb(z["model"]) if f["engine"] == "antchonk" else z["download_gb"]) + (PICTURES_GB if pictures else 0) + 8
     if free < need:
         raise EloError(f"Pas assez de place : il faut environ {need:.0f} Go, il reste {free:.0f} Go.")
-    if context is not None and not 4096 <= int(context) <= 1048576:
-        raise EloError("Le contexte doit être compris entre 4096 et 1048576 tokens.")
+    longest = antchonk.CONTEXT if f["engine"] == "antchonk" else 1048576
+    if context is not None and not 4096 <= int(context) <= longest:
+        raise EloError(f"Le contexte doit être compris entre 4096 et {longest} tokens.")
     spec = {"family": f["family"], "model": z["model"], "title": f"{f['title']} {z['model']}", "engine": f["engine"],
             "download_gb": z["download_gb"], "context": int(context) if context else None, "images": bool(images and f["images"]), "pictures": bool(pictures), "again": again}
     return _start(spec)
@@ -286,10 +282,10 @@ def configure(model: dict, context: int | None, images: bool, pictures: bool = F
     for f in catalog()["families"]:
         for z in f["sizes"]:
             if z["installed"] == model["id"]:
-                if pictures and f["engine"] == "strata-app":
-                    raise EloError("La création d'images s'ajoute à un modèle du moteur PolyStrata, pas à un modèle de Strata.")
+                if pictures and model["engine"] != "poly":
+                    raise EloError("La création d'images s'ajoute seulement à un modèle du moteur PolyStrata.")
                 return start_install(f["family"], z["model"], context, images, pictures, again=True)
-    raise EloError("Ce modèle vient de tes propres fichiers : ajoute-le de nouveau avec le contexte voulu.")
+    raise EloError("Ce modèle n'est pas dans la liste d'EloBot : installe-le de nouveau avec le contexte voulu.")
 
 
 def start_own(path: str, context: int | None = None, images: bool = False) -> dict:
@@ -479,6 +475,20 @@ def _run_strata(spec: dict, spec_path: str, update) -> str:
     return config
 
 
+def _command(spec: dict, spec_path: str) -> list[str]:
+    """Le programme qui installe ce modèle. Il écrit ses étapes en JSON."""
+    if spec["engine"] == "antchonk":
+        return [core.python(), "-X", "utf8", antchonk.__file__, spec_path]
+    which = ["--custom-gguf", spec["path"]] if spec["engine"] == "own" else ["--family", spec["family"], "--model", spec["model"]]
+    cmd = [core.python(), "-X", "utf8", "setup.py", "--setup", *which, "--yes", "--no-start",
+           "--no-browser", "--port", str(core.port()), "--vision", "yes" if spec["images"] else "no", "--output", "jsonl"]
+    if spec.get("context"):
+        cmd += ["--context", str(spec["context"])]
+    if spec.get("pictures"):
+        cmd += ["--images", "qwen-image"]
+    return cmd
+
+
 def _job(spec_path: str) -> int:
     for _ in range(100):
         try:
@@ -498,13 +508,7 @@ def _job(spec_path: str) -> int:
             return _job_strata(spec, spec_path, update)
         if spec["engine"] == "strata":
             _get_strata_engine(update)
-        which = ["--custom-gguf", spec["path"]] if spec["engine"] == "own" else ["--family", spec["family"], "--model", spec["model"]]
-        cmd = [core.python(), "-X", "utf8", "setup.py", "--setup", *which, "--yes", "--no-start",
-               "--no-browser", "--port", str(core.port()), "--vision", "yes" if spec["images"] else "no", "--output", "jsonl"]
-        if spec.get("context"):
-            cmd += ["--context", str(spec["context"])]
-        if spec.get("pictures"):
-            cmd += ["--images", "qwen-image"]
+        cmd = _command(spec, spec_path)
         print("commande :", " ".join(cmd), flush=True)
         began, said = time.time(), ""
         p = subprocess.Popen(cmd, cwd=str(core.engine_root()), env=_safe_env(), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, text=True,
@@ -562,10 +566,12 @@ def _removal(stem: str, confirm: bool) -> dict:
 def _removal_apart(model: dict, confirm: bool) -> dict:
     """Le plan ou la suppression, par l'outil du moteur du modèle."""
     engine = model["engine"]
+    if engine == "antchonk":
+        return antchonk.removal(model, confirm)
     stem = Path(model.get("base_config") or model["config"]).stem.replace("strata-", "", 1)
     r = subprocess.run([core.python(engine), "-X", "utf8", str(Path(__file__).resolve()), "removal", stem, *(["oui"] if confirm else [])],
                        capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300, env=core.engine_env(engine),
-                       cwd=str(core.strata_root() if engine == "strata" else core.engine_root()), creationflags=subprocess.CREATE_NO_WINDOW if WIN else 0)
+                       cwd=str(core.root(engine)), creationflags=subprocess.CREATE_NO_WINDOW if WIN else 0)
     try:
         out = json.loads(r.stdout[r.stdout.index("{"):])
     except ValueError:

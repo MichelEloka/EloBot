@@ -8,16 +8,19 @@ import subprocess
 from elobot import core
 
 
-def _gpu() -> dict | None:
-    q = "name,driver_version,memory.total,memory.used,temperature.gpu,power.limit,enforced.power.limit"
+def gpu() -> dict | None:
+    """La carte NVIDIA qui a le plus de mémoire, None si aucune ne répond."""
+    q = "index,name,driver_version,memory.total,memory.used,temperature.gpu,power.limit,enforced.power.limit,compute_cap,display_active"
     try:
         r = subprocess.run(["nvidia-smi", f"--query-gpu={q}", "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=15,
                            creationflags=subprocess.CREATE_NO_WINDOW if core.WIN else 0)
-        v = [x.strip() for x in r.stdout.splitlines()[0].split(",")]
-    except (OSError, IndexError, subprocess.SubprocessError):
+    except (OSError, subprocess.SubprocessError):
         return None
     num = lambda s: float(s) if s.replace(".", "", 1).isdigit() else None      # noqa: E731
-    return {"name": v[0], "driver": v[1], "total": num(v[2]), "used": num(v[3]), "temp": num(v[4]), "limit": num(v[6]) or num(v[5])}
+    rows = [[x.strip() for x in line.split(",")] for line in r.stdout.splitlines()]
+    cards = [{"index": int(v[0]), "name": v[1], "driver": v[2], "total": num(v[3]) or 0, "used": num(v[4]), "temp": num(v[5]), "limit": num(v[7]) or num(v[6]),
+              "cap": num(v[8]), "screen": v[9] == "Enabled"} for v in rows if len(v) == 10]      # une phrase d'erreur n'a pas ces colonnes
+    return max(cards, key=lambda c: c["total"], default=None)
 
 
 def run() -> list[dict]:
@@ -25,14 +28,14 @@ def run() -> list[dict]:
     import psutil
     out: list[dict] = []
     add = lambda state, name, text: out.append({"state": state, "name": name, "text": text})      # noqa: E731
-    g, h = None if core.MAC else _gpu(), core.health()
+    g, h = None if core.MAC else gpu(), core.health()
     if core.MAC:
         if platform.machine() == "arm64":
             add("ok", "Carte graphique", "Puce Apple : la mémoire est partagée entre le processeur et la carte.")
         else:
             add("bad", "Carte graphique", "Mac à processeur Intel : le moteur a besoin d'une puce Apple (M1 ou plus récente).")
     elif g:
-        add("ok", "Carte graphique", f"{g['name']}, {core.fr((g['total'] or 0) / 1024, 0)} Go, pilote {g['driver']}")
+        add("ok", "Carte graphique", f"{g['name']}, {core.fr(g['total'] / 1024, 0)} Go, pilote {g['driver']}")
         if g["limit"] and g["limit"] < 55:
             add("warn", "Puissance", f"Limitée à {g['limit']:.0f} W : branche le PC et choisis le mode Performance, le modèle écrira plus vite.")
         elif g["limit"]:
@@ -55,7 +58,7 @@ def run() -> list[dict]:
     for r in rows:
         if not r["ok"]:
             add("bad", core.short_title(r["id"]), str(r["problem"]))
-    add("ok", "Moteurs", "PolyStrata" + (" et Strata" if core.strata_home() else ""))
+    add("ok", "Moteurs", ", ".join(["PolyStrata", *(["Antchonk"] if any(r["engine"] == "antchonk" for r in rows) else []), *(["Strata"] if core.strata_home() else [])]))
     if h:
         add("ok" if h.get("loaded") else "warn", "Serveur", f"{core.short_title(h['id'])} " + ("répond" if h.get("loaded") else "est déchargé") + f" sur {core.base_url()}")
     else:

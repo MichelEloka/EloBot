@@ -25,7 +25,8 @@ La page web (`elobot web`) montre les mêmes discussions.
 | `elobot config NOM --context 128k` | changer le contexte, sans rien retélécharger |
 | `elobot remove NOM` | supprimer un modèle et ses fichiers |
 
-Un seul modèle tourne à la fois. En changer prend environ une minute sur une carte de 8 Go.
+Un seul modèle tourne à la fois. En changer prend environ une minute sur une carte de 8 Go. EloBot choisit le moteur qui convient à chacun :
+PolyStrata pour presque tous, Antchonk pour Mistral 5 Nano sous Windows.
 
 Si [Strata](https://github.com/Niko1221/Strata) est installé sous Windows, ses modèles apparaissent aussi, avec `@strata` à la fin de leur nom.
 Les supprimer dans EloBot les supprime dans Strata.

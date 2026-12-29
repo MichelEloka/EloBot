@@ -52,11 +52,14 @@ Les numéros suivent [SemVer](https://semver.org/lang/fr/). Pour publier :
 
 GitHub fabrique alors EloBot Code pour Windows, Linux et macOS et l'ajoute à la version, en cinq minutes environ. L'installeur l'y trouve tout seul.
 
-## Changer de version d'OpenCode ou de PolyStrata
+## Changer de version d'OpenCode ou d'un moteur
 
 - **OpenCode** : `VERSION` et `COMMIT` dans `code/build.py`, `VERSION` et `SHA256` dans `code/web.py`. Lance ensuite `python code/build.py` : il
   s'arrête à chaque changement qui ne s'applique plus.
 - **PolyStrata** : `TAG` dans `install.sh` et `install.cmd`.
+- **Antchonk** : `VERSION` et `ZIP` dans `elobot/antchonk.py`. Compare aussi `SIZES`, `CUDA` et `run_config` avec son dossier `rtx`. Pour
+  essayer, renomme un éventuel dossier `Antchonk` placé dans EloBot ou à côté et retire `ELOBOT_ANTCHONK` (sinon c'est lui qui sert), arrête
+  EloBot, puis réinstalle le modèle : l'ancien moteur est remplacé.
 
 ## Signaler un problème
 

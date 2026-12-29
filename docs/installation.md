@@ -25,12 +25,13 @@ faudra régler ce point avant d'installer un modèle.
 | `--no-path` | ne pas rendre la commande `elobot` disponible partout |
 | `--uninstall` | retirer la commande ; les fichiers restent |
 
-Deux variables d'environnement changent les dossiers :
+Trois variables d'environnement changent les dossiers :
 
 | Variable | Rôle |
 |---|---|
 | `ELOBOT_ENGINE` | le dossier d'un PolyStrata déjà installé. Un dossier `PolyStrata` placé à côté d'`EloBot` est trouvé sans elle |
-| `ELOBOT_DATA` | où ranger les discussions et les réglages, au lieu de `EloBot/data` |
+| `ELOBOT_ANTCHONK` | le dossier d'un [Antchonk](https://github.com/Makdok/antchonk) déjà installé, trouvé sans elle s'il est à côté d'`EloBot` |
+| `ELOBOT_DATA` | où ranger les discussions, les réglages et Antchonk, au lieu de `EloBot/data` |
 
 Pour les garder, écris-les dans les variables de ton compte sous Windows, ou dans `~/.bashrc` ou `~/.zshrc` ailleurs.
 
@@ -45,6 +46,26 @@ elobot install qwen4-gsq IQ3_XXS --context 131072
 L'installation continue si tu fermes EloBot, et reprend où elle en était si elle est coupée. Sur Mac, le moteur est compilé pendant la
 première installation : compte jusqu'à 15 minutes de plus.
 
+### Mistral 5 Nano
+
+```
+elobot install nemochonk
+```
+
+Le moteur dépend du PC :
+
+| PC | Moteur |
+|---|---|
+| Windows, carte RTX 30, 40 ou 50 de 8 Go ou plus, 32 Go de mémoire vive | [Antchonk](https://github.com/Makdok/antchonk), fait pour ce modèle |
+| Windows, autre carte | Strata, s'il est installé |
+| Linux | PolyStrata, en versions plus grosses : 53 Go ou plus, avec environ 57 Go de mémoire vive |
+| Mac | pas proposé |
+
+EloBot télécharge Antchonk avec le modèle, ainsi que trois bibliothèques de NVIDIA (557 Mo) qui gardent leur propre licence, et contrôle chaque
+fichier. Un fichier du modèle déjà présent dans Strata ou dans un autre Antchonk est partagé, sans copie, s'il est sur le même disque. Antchonk
+est un projet indépendant, d'un seul auteur, sans lien avec l'équipe de Strata. Il ne lit que les noms de dossier écrits avec les lettres de la
+langue de Windows.
+
 ## Mettre à jour
 
 Dans le dossier `EloBot` :
@@ -56,13 +77,14 @@ elobot restart
 ```
 
 L'installeur remplace EloBot Code si la version a changé, et laisse le moteur où il en est. `elobot update` met à jour le moteur, vers sa dernière
-version : elle peut être plus récente que celle essayée avec EloBot.
+version : elle peut être plus récente que celle essayée avec EloBot. Quand une version d'EloBot change celle d'Antchonk, arrête EloBot
+(`elobot stop`) et relance `elobot install nemochonk` : seul le moteur est téléchargé.
 
 ## Désinstaller
 
 1. `elobot stop`, puis `elobot code service stop`.
 2. `.\install.cmd --uninstall` (ou `./install.sh --uninstall`).
-3. Supprime le dossier `EloBot`. Il contient aussi le moteur, les modèles (`PolyStrata-data`), et tes discussions (`data`).
+3. Supprime le dossier `EloBot`. Il contient aussi le moteur, les modèles (`PolyStrata-data`), et le dossier `data` : tes discussions, Antchonk et ses modèles.
 
 ## Problèmes courants
 
@@ -78,6 +100,9 @@ redémarre le PC. La commande `nvidia-smi` doit afficher ta carte. Avec une cart
 
 **Le modèle est lent.** Lance `elobot doctor` : un PC portable sur batterie, une carte trop chaude ou une mémoire pleine se voient tout de suite.
 Ensuite, vois [Aller plus vite](vitesse.md).
+
+**Mistral 5 Nano ne démarre pas.** Le programme d'Antchonk n'est pas signé : si le Contrôle intelligent des applications de Windows est actif, il le
+bloque. Regarde aussi `elobot logs` : il faut presque toute la mémoire d'un PC de 32 Go, donc ferme le navigateur et les jeux.
 
 **Le port 8081 est déjà pris.** Choisis-en un autre avec la variable `ELOBOT_PORT`.
 

@@ -102,4 +102,4 @@ elobot help                every command
 
 [MIT](LICENSE). EloBot Code is a modified copy of [OpenCode](https://github.com/anomalyco/opencode) 2.6.7, under its
 [MIT license](code/LICENSE-OpenCode); it is not made or supported by the OpenCode team. PolyStrata is also MIT and is downloaded from its own
-repository. Each model has its own license, shown before you install it.
+repository. [Antchonk](https://github.com/Makdok/antchonk) (MIT), by Makdok, runs Mistral 5 Nano on Windows and is downloaded with that model. Each model has its own license, shown before you install it.

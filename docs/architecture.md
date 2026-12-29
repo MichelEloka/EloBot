@@ -10,7 +10,7 @@ flowchart TB
   W["Navigateur<br>web/"] --> S
   C["EloBot Code<br>code/"] --> S
   H["Autres harness<br>Claude Code, Codex…"] --> S
-  S["Serveur local, port 8081<br>elobot/serve.py"] --> E["Moteur<br>PolyStrata ou Strata"]
+  S["Serveur local, port 8081<br>elobot/serve.py"] --> E["Moteur<br>PolyStrata, Antchonk ou Strata"]
 ```
 
 Tout passe par un seul serveur, sur le PC. `elobot/serve.py` prolonge la classe du serveur de PolyStrata : les API OpenAI et Anthropic restent
@@ -26,17 +26,29 @@ celles du moteur, et EloBot ajoute sa page et ses propres routes sous `/elobot/`
 | `elobot/core.py` | ce que tout le monde partage : dossiers, serveur, modèles installés, discussions |
 | `elobot/serve.py` | le serveur |
 | `elobot/catalog.py` | la liste des modèles et leur installation ; `strata_job.py` pour ceux de Strata |
+| `elobot/antchonk.py` | le moteur de Mistral 5 Nano : où il marche, son installation, ses réglages |
 | `elobot/harness.py` | les réglages donnés à chaque harness |
 | `elobot/tui.py`, `mascot.py`, `logo.py` | l'interface de terminal, faite avec [Textual](https://textual.textualize.io), et son robot |
 | `elobot/checks.py` | `elobot doctor` |
 | `web/` | la page : HTML, CSS et JavaScript sans bibliothèque à compiler |
 | `code/` | EloBot Code : nos changements à OpenCode, et ce qui le fabrique |
 | `tests/` | les tests, avec un faux serveur |
-| `data/` | créé à l'usage : discussions, réglages, journaux. Jamais dans Git |
+| `data/` | créé à l'usage : discussions, réglages, journaux, et Antchonk avec ses modèles. Jamais dans Git |
+
+## Les moteurs
+
+| Moteur | Il sert | Où EloBot le trouve |
+|---|---|---|
+| PolyStrata | presque tous les modèles | `PolyStrata`, dans EloBot ou à côté |
+| Antchonk | Mistral 5 Nano, sous Windows avec une carte RTX 30, 40 ou 50 de 8 Go ou plus | `data/antchonk`, installé avec le modèle |
+| Strata | les modèles que les autres n'ont pas | `%LOCALAPPDATA%\Strata`, si la personne l'a installé |
+
+`core.root()` donne le dossier de chacun. Leurs serveurs ont le même code d'origine, et `elobot/serve.py` les prolonge de la même façon. Leurs
+paquets Python portent les mêmes noms : un programme n'en charge jamais qu'un, choisi par la variable `ELOBOT_RUN_ENGINE`.
 
 ## Les règles
 
-- **Le moteur n'est jamais modifié.** EloBot le lance et lit ses tables ; ses mises à jour continuent donc de marcher.
+- **Les moteurs ne sont jamais modifiés.** EloBot les lance et lit leurs tables ; leurs mises à jour continuent donc de marcher.
 - **Rien ne sort du PC**, sauf ce que la personne demande : un modèle à télécharger, un outil, un fournisseur en ligne.
 - **La configuration des autres programmes ne change pas.** Les harness reçoivent des réglages à part, dans `data/harness/`. `elobot connect`, qui
   complète un vrai fichier, le montre d'abord et garde l'ancien.

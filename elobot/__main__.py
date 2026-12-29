@@ -315,8 +315,7 @@ def cmd_logs(_args) -> int:
 
 def engine_command(engine: str, args: list[str]) -> int:
     import subprocess
-    t = core.strata_root() if engine == "strata" else core.engine_root()
-    return subprocess.call([core.python(engine), "-X", "utf8", str(t / "strata.py"), *args], env={**core.engine_env(engine), "STRATA_URL": core.base_url()})
+    return subprocess.call([core.python(engine), "-X", "utf8", str(core.root(engine) / "strata.py"), *args], env={**core.engine_env(engine), "STRATA_URL": core.base_url()})
 
 
 def cmd_engine(args) -> int:
@@ -357,6 +356,8 @@ def cmd_tune(args) -> int:
     """Le réglage automatique du moteur : il lui faut toute la carte, donc le serveur s'arrête pendant ce temps."""
     h = core.health()
     model = core.find_model(" ".join(args)) if args else core.find_model(h["id"]) if h else core.default_model()
+    if model["engine"] == "antchonk":
+        raise core.EloError("Antchonk se règle tout seul à chaque démarrage : il n'y a rien à chercher.")
     c = console()
     c.print(f"Recherche des réglages les plus rapides pour [b]{core.short_title(model['id'])}[/].\n[#a9b8d8]Compte environ 20 minutes. EloBot est arrêté pendant ce temps ; "
             "ne lance rien de lourd. Si rien ne va plus vite, rien ne change.[/]")

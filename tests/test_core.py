@@ -1,8 +1,13 @@
-"""Réglages, discussions et outils : ce qui est écrit sur le disque se relit tel quel."""
+"""Réglages, discussions, outils et programmes : ce qui est écrit sur le disque se relit tel quel, et rien d'autre n'est arrêté."""
+import subprocess
+import sys
 import unittest
+from unittest import mock
+
+import psutil
 
 from tests import HOME
-from elobot import core
+from elobot import checks, core
 
 
 class Core(unittest.TestCase):
@@ -35,9 +40,40 @@ class Core(unittest.TestCase):
     def test_short_titles(self):
         self.assertEqual(core.short_title("qwen4-35b-a3b-gsq-rco-q3_k"), "Qwen4 35B")
         self.assertEqual(core.short_title("qwen4-35b-a3b@strata"), "Qwen4 35B (Strata)")
+        self.assertEqual(core.short_title("nemochonk-gsq-rco-iq2_xxs@strata"), "Mistral 5 Nano (Strata)")
 
     def test_engine_is_found(self):
         self.assertTrue((core.engine_root() / "setup.py").is_file())
+
+    def test_card(self):
+        """La carte qui a le plus de mémoire ; une phrase d'erreur de nvidia-smi veut dire « aucune »."""
+        small, big = "0, GTX 1660, 610.7, 6144, 0, 40, [N/A], [N/A], 7.5, Enabled", "1, RTX 4070, 610.7, 12282, 500, 41, 200.00, 190.00, 8.9, Disabled"
+        for text, expected in ((f"{small}\n{big}\n", (1, "RTX 4070", 12282.0, 190.0, 8.9, False)), ("No devices were found\n", None), ("", None)):
+            with mock.patch.object(checks.subprocess, "run", return_value=mock.Mock(stdout=text)):
+                g = checks.gpu()
+            self.assertEqual(g and tuple(g[k] for k in ("index", "name", "total", "limit", "cap", "screen")), expected)
+
+    def test_stopping_the_server_spares_the_installation(self):
+        """Une installation lancée depuis la page est une fille du serveur : l'arrêter ne doit pas l'emporter."""
+        wait = "import time; time.sleep(60)"
+        code = f"import subprocess, sys; print(*(subprocess.Popen([sys.executable, '-c', '{wait}'], stdout=subprocess.DEVNULL).pid for _ in 'ab'), flush=True); {wait}"
+        server = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.PIPE, text=True)
+        engine, job = (psutil.Process(int(pid)) for pid in server.stdout.readline().split())
+        try:
+            core.write_json(core.DATA / "install.json", {"state": "running", "pid": job.pid, "created": job.create_time()})
+            core.write_json(core.DATA / "server.json", {"pid": server.pid, "created": psutil.Process(server.pid).create_time()})
+            with mock.patch.object(core, "call"), mock.patch.object(psutil, "wait_procs", lambda procs, timeout: ([], procs)):      # aucun ne s'arrête de lui-même
+                core.stop_server(timeout=0.1)
+            engine.wait(10)
+            self.assertTrue(job.is_running())
+        finally:
+            (core.DATA / "install.json").unlink()
+            for p in (engine, job, server):
+                try:
+                    p.kill()
+                except psutil.Error:
+                    pass
+            server.communicate()
 
     def test_health_of_the_fake_server(self):
         self.assertEqual(core.health()["id"], "essai-35b-a3b-q3_k")

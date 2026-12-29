@@ -60,7 +60,7 @@ def target() -> Target:
     h = core.health()
     m = None if h else core.default_model()
     engine, now = (h or m)["engine"], (h or m)["id"]
-    others = tuple(r for r in core.installed() if r["ok"] and r["id"] != now and r["engine"] == engine == "poly")   # Strata ne sert qu'un modèle à la fois
+    others = tuple(r for r in core.installed() if r["ok"] and r["id"] != now and r["engine"] == engine == "poly")   # les autres moteurs ne servent qu'un modèle à la fois
     if h:
         return Target(core.base_url(), h.get("model") or "elobot", int(h.get("max_context") or 32768), bool(h.get("images")), others)
     return Target(core.base_url(), m["id"].removesuffix("@strata"), int(m.get("context") or 32768), m["images"], others)

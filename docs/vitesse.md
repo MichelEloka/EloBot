@@ -48,3 +48,21 @@ Ces options du moteur s'ajoutent à celles de l'installation :
 3. `elobot restart`, puis `elobot benchmark` pour comparer.
 
 Si le modèle ne démarre plus, retire ces options : elles sont faites pour une carte de 8 Go et 32 Go de mémoire vive.
+
+## Mistral 5 Nano
+
+Même PC, version IQ2_XXS (28 Go), contexte de 256K, quatre questions posées deux fois.
+
+| Moteur | Écriture |
+|---|---:|
+| Strata | 30 à 35 tokens/s |
+| **Antchonk** | **63 à 92 tokens/s**, 76 dans EloBot |
+
+Il lit un texte de 17 000 tokens en 6 secondes. Avec 50 000 tokens en mémoire, il écrit encore à 60 tokens/s.
+
+- **La mémoire vive décide de la vitesse.** Le moteur en prend 17 Go. Sur un PC de 32 Go, ferme le navigateur et les jeux : ce qui ne tient plus
+  est relu depuis le SSD.
+- **Sans écran branché sur la carte**, EloBot ne laisse que 512 Mo de sa mémoire à Windows, au lieu de 1 024 : une plus grande part du modèle
+  y tient, et il est un peu plus rapide en moyenne (78 tokens/s contre 75). Il en décide à l'installation. Si tu branches un écran sur la carte
+  ensuite, relance `elobot config mistral -c 256k`.
+- `elobot tune` ne sert pas à ce modèle : ses réglages sont ceux de l'auteur d'Antchonk et d'EloBot.

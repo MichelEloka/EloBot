@@ -1,4 +1,4 @@
-"""Le serveur d'EloBot : celui du moteur (PolyStrata ou Strata), avec la page d'EloBot à la place de la sienne et quelques routes en plus.
+"""Le serveur d'EloBot : celui du moteur (PolyStrata, Antchonk ou Strata), avec la page d'EloBot à la place de la sienne et quelques routes en plus.
 
 Rien n'est modifié dans le dossier du moteur : la classe qui répond aux requêtes est prolongée ici. Les API que les
 harness utilisent (/v1/chat/completions, /v1/responses, /v1/messages) restent exactement celles du moteur.
@@ -19,9 +19,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from elobot import __version__, catalog, checks, core, harness  # noqa: E402
 
 ENGINE_ID = core.RUN_ENGINE
-ENGINE = core.strata_root() if ENGINE_ID == "strata" else core.engine_root()
-sys.path.insert(0, str(ENGINE))
-from serve import server  # noqa: E402
+sys.path.insert(0, str(core.root(ENGINE_ID)))
+if ENGINE_ID == "antchonk":                           # rien ne s'écrit dans son dossier, ni dans celui du Strata de ce PC
+    sys.pycache_prefix = str(core.ANTCHONK / "pycache")
+    from strata_control import paths  # noqa: E402
+    paths.state_base = lambda *_a, **_k: core.ANTCHONK / "state"
+from serve import runconfig, server  # noqa: E402
 
 TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml",
          ".png": "image/png", ".json": "application/json", ".ico": "image/x-icon", ".woff2": "font/woff2", ".webmanifest": "application/manifest+json"}
@@ -56,9 +59,9 @@ def _state(svc) -> dict:
 
 
 def _models(svc) -> dict:
-    # le serveur de Strata ne sert qu'un modèle et n'a pas de liste
+    # les serveurs des autres moteurs ne servent qu'un modèle et n'ont pas de liste
     now = {e["id"]: e for e in svc.models()} if ENGINE_ID == "poly" else \
-        {core.model_id(svc.model, "strata"): {"current": True, "status": "loaded" if svc.loaded() else "unloaded"}}
+        {core.model_id(svc.model, ENGINE_ID): {"current": True, "status": "loaded" if svc.loaded() else "unloaded"}}
     rows = []
     for r in core.installed():
         e = now.get(r["id"], {})
@@ -155,7 +158,7 @@ def _post(svc, path: str, body: dict) -> dict | None:
         return {"url": harness.page()}
     if path == "connect/open":
         return {"message": harness.open_window(str(body.get("app") or ""), str(body.get("folder") or "") or None)}
-    if path == "use":                                  # un modèle de l'autre moteur : un programme à part arrête ce serveur et lance l'autre
+    if path == "use":                                  # un modèle d'un autre moteur : un programme à part arrête ce serveur et lance l'autre
         model = core.find_model(str(body.get("model") or ""))
         core.launch_apart(["use", model["id"]])
         return {"ok": True, "id": model["id"]}
@@ -318,6 +321,8 @@ def make_handler(svc):
 
 
 def main() -> int:
+    if ENGINE_ID == "antchonk":                       # EloBot les choisit pour ce PC à l'installation ; changés depuis la page, ils n'auraient pas l'effet dit
+        runconfig.EDITABLE = [e for e in runconfig.EDITABLE if e[0] not in ("mtp", "vram_reserve_mib")]
     server.make_handler, server.hub_from_config = make_handler, hub_from_config
     if _fatal:
         server.StrataEngine._raise_if_fatal_gpu = raise_if_fatal_gpu

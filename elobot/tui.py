@@ -1101,7 +1101,7 @@ class EloApp(App):
             state = Text("● en marche", "#34d399") if m["id"] == now else Text("installé" if m["ok"] else "incomplet", BLUE if m["ok"] else "#fb7185")
             self.row_data["i:" + m["id"]] = ("mine", m)
             table.add_row(Text(core.short_title(m["id"]), "bold"), m["quant"] or "", f"contexte {(m['context'] or 0) // 1024}K", "", "", state, key="i:" + m["id"])
-        fits = {"ok": ("à l'aise", "#34d399"), "tight": ("▲ tient juste", "#fbbf24"), "slow": ("▲ lent (SSD)", "#fbbf24"), "linux": ("pas sous Windows", MUTED)}
+        fits = {"ok": ("à l'aise", "#34d399"), "tight": ("▲ tient juste", "#fbbf24"), "slow": ("▲ lent (SSD)", "#fbbf24"), "linux": ("pas sur ce PC", MUTED)}
         shown = total = 0
         for f in c["families"]:
             for z in f["sizes"]:
@@ -1151,7 +1151,7 @@ class EloApp(App):
             return
         _new, f, z = row
         if z["fit"] == "linux":
-            self.notify(f"{f['title']} ne peut pas être installé sous Windows : son moteur n'existe pas pour ce système.", severity="warning")
+            self.notify(f"Impossible sur ce PC. {f['about']}", severity="warning")
             return
         note = {"slow": "\nIl dépasse la mémoire de ton PC : il marchera, mais lentement.", "tight": "\nIl tient juste en mémoire : attends-toi à moins de vitesse que Qwen4."}.get(z["fit"], "")
         got = await self.push_screen_wait(Pick(f"Installer {f['title']} {z['model']} ({core.fr(z['download_gb'])} Go au plus)", [

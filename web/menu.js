@@ -74,7 +74,7 @@ export async function context(id, pictures = false) {
   try {
     const { installed } = await elo("models"), r = installed.find((x) => x.id === id) || installed.find((x) => x.current); if (!r) { toast("Aucun modèle n'est installé."); return; }
     const v = await ask({ title: `Réglages de ${r.short}`, text: "Rien n'est retéléchargé : EloBot refait seulement la préparation, en une minute ou deux.", ok: "Appliquer",
-      html: `${contextField(r.context)}<p style="margin:14px 0 0"><label class="check"><input type="checkbox" name="images" ${r.images ? "checked" : ""}>Lire les images</label></p>${r.engine === "strata" ? "" : `<p style="margin:10px 0 0"><label class="check"><input type="checkbox" name="pictures" ${pictures ? "checked" : ""}>Créer des images avec Qwen-Image (environ 10 Go de plus)</label></p>`}` });
+      html: `${contextField(r.context)}<p style="margin:14px 0 0"><label class="check"><input type="checkbox" name="images" ${r.images ? "checked" : ""}>Lire les images</label></p>${r.engine !== "poly" ? "" : `<p style="margin:10px 0 0"><label class="check"><input type="checkbox" name="pictures" ${pictures ? "checked" : ""}>Créer des images avec Qwen-Image (environ 10 Go de plus)</label></p>`}` });
     if (v) started(await elo("configure", { model: r.id, context: Number(v.get("context")) || null, images: v.get("images") === "on", pictures: v.get("pictures") === "on" }));
   } catch (e) { fail(e); }
 }

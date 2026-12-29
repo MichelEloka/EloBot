@@ -393,7 +393,7 @@ addEventListener("pointerdown", (e) => { if (!$("#picker").contains(e.target)) c
 export async function load(r) {
   $("#dot").className = "dot wait"; $("#pick-name").textContent = `Chargement de ${r.short}…`;
   try {
-    if (r.engine === "strata" || S.state?.engine === "strata") { await elo("use", { model: r.id }); await comeback(r.id); } else await api("/api/models/load", { model: r.id });
+    if (r.engine !== "poly" || S.state?.engine !== "poly") { await elo("use", { model: r.id }); await comeback(r.id); } else await api("/api/models/load", { model: r.id });
     toast(`${r.short} est prêt.`);
   } catch (e) { fail(e); }
   await refreshState();
@@ -428,7 +428,7 @@ $("#search").oninput = search; $("#open-menu").onclick = $("#menu-top").onclick 
 export const act = {
   side, exportNow: () => S.chat?.messages.length ? exportChat(S.chat) : toast("Ouvre d'abord une discussion."),
   redoLast: () => { const m = S.chat?.messages.at(-1); if (m?.role === "assistant") redo(S.chat, m); else toast("Il n'y a pas encore de réponse à refaire."); },
-  picture: async () => { if (S.state?.image_model) { pictureMode(true); return; } if (S.state?.engine === "strata") { toast("Charge d'abord un modèle du moteur PolyStrata : la création d'images s'y ajoute."); return; } context(S.state?.id, true); },
+  picture: async () => { if (S.state?.image_model) { pictureMode(true); return; } if (S.state?.engine !== "poly") { toast("Charge d'abord un modèle du moteur PolyStrata : la création d'images s'y ajoute."); return; } context(S.state?.id, true); },
 }; $("#export").onclick = () => exportChat(S.chat);
 export function setTheme(t) { try { t ? localStorage.setItem("elobot-theme", t) : localStorage.removeItem("elobot-theme"); } catch {} t ||= matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"; document.documentElement.dataset.theme = t; $('meta[name="theme-color"]').content = t === "dark" ? "#0A1020" : "#FFFFFF"; }
 $("#theme").onclick = () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");

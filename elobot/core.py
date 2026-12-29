@@ -17,6 +17,7 @@ APP = Path(__file__).resolve().parents[1]
 WEB = APP / "web"
 DATA = Path(os.environ.get("ELOBOT_DATA") or APP / "data")
 CHATS = DATA / "chats"
+ANTCHONK = DATA / "antchonk"                          # tout ce qu'EloBot installe pour ce moteur : le programme, ses modèles, leurs réglages
 
 
 class EloError(Exception):
@@ -132,15 +133,31 @@ def _headers() -> dict:
     return {"Content-Type": "application/json", **({"Authorization": f"Bearer {key}"} if key else {})}
 
 
+# EloBot conduit trois moteurs : PolyStrata (« poly »), Antchonk pour Mistral 5 Nano (« antchonk »), et le Strata installé sur ce PC
+# (« strata ») pour les modèles que les autres n'ont pas. Ils ont des paquets Python du même nom : un programme n'en charge jamais
+# qu'un, dit par cette variable.
+RUN_ENGINE = os.environ.get("ELOBOT_RUN_ENGINE") or "poly"
+
+
+def _place(name: str, proof: str, *asked) -> Path | None:
+    """Le dossier d'un moteur : là où la personne l'a dit, dans EloBot, ou à côté. `proof` : un fichier qu'il contient forcément."""
+    return next((Path(p) for p in (*asked, APP / name, APP.parent / name) if p and (Path(p) / proof).is_file()), None)
+
+
 def engine_root() -> Path:
-    """Le dossier `terminal` de PolyStrata, le moteur d'EloBot."""
-    for place in (os.environ.get("ELOBOT_ENGINE"), settings().get("engine"), APP / "PolyStrata", APP.parent / "PolyStrata"):
-        if place:
-            t = Path(place) / "terminal"
-            if (t / "serve" / "server.py").is_file():
-                return t
-    raise EloError(f"Le moteur PolyStrata est introuvable dans {APP} et à côté. Lance {'install.cmd' if WIN else './install.sh'}, "
-                   "ou indique son dossier avec la variable ELOBOT_ENGINE.")
+    """Le dossier `terminal` de PolyStrata, le moteur principal d'EloBot."""
+    home = _place("PolyStrata", "terminal/serve/server.py", os.environ.get("ELOBOT_ENGINE"), settings().get("engine"))
+    if home is None:
+        raise EloError(f"Le moteur PolyStrata est introuvable dans {APP} et à côté. Lance {'install.cmd' if WIN else './install.sh'}, "
+                       "ou indique son dossier avec la variable ELOBOT_ENGINE.")
+    return home / "terminal"
+
+
+def antchonk_root() -> Path:
+    home = _place("Antchonk", "rtx/engine/antchonk.exe", os.environ.get("ELOBOT_ANTCHONK"), ANTCHONK / "engine")
+    if home is None:
+        raise EloError("Le moteur Antchonk n'est plus là. Réinstalle ce modèle : il revient avec.")
+    return home / "terminal"
 
 
 def python(engine: str = "poly") -> str:
@@ -156,11 +173,6 @@ def python(engine: str = "poly") -> str:
     return str(p if p.exists() else sys.executable)
 
 
-# EloBot conduit deux moteurs : PolyStrata (« poly »), et le Strata installé sur ce PC (« strata ») pour les modèles que
-# PolyStrata n'a pas. Ils ont des paquets Python du même nom : un programme n'en charge jamais qu'un, dit par cette variable.
-RUN_ENGINE = os.environ.get("ELOBOT_RUN_ENGINE") or "poly"
-
-
 def strata_home() -> Path | None:
     """Le dossier du Strata installé sur ce PC, ou None."""
     base = os.environ.get("ELOBOT_STRATA") or (Path(os.environ["LOCALAPPDATA"]) / "Strata" if os.environ.get("LOCALAPPDATA") else None)
@@ -173,6 +185,11 @@ def strata_root() -> Path:
     if home is None:
         raise EloError("Ce modèle a besoin de Strata, qui n'est pas installé sur ce PC.")
     return home / "terminal" / "current"
+
+
+def root(engine: str) -> Path:
+    """Le dossier du code Python de ce moteur."""
+    return {"poly": engine_root, "antchonk": antchonk_root, "strata": strata_root}[engine]()
 
 
 def engine_env(engine: str) -> dict:
@@ -230,7 +247,7 @@ def health(timeout: float = 2.0) -> dict | None:
 
 
 def model_id(name: str, engine: str) -> str:
-    """Le même modèle peut être installé dans les deux moteurs : celui de Strata porte @strata."""
+    """Le même modèle peut être installé dans deux moteurs : celui de Strata porte @strata."""
     return f"{name}@strata" if engine == "strata" else name
 
 
@@ -238,15 +255,19 @@ def server_state() -> dict:
     return read_json(DATA / "server.json", {}) or {}
 
 
-def _own_process():
-    """Le serveur qu'EloBot a lancé, s'il tourne encore (même numéro et même heure de départ), sinon None."""
+def process(state: dict | None):
+    """Le programme noté dans `state`, s'il tourne encore (même numéro et même heure de départ), sinon None."""
     import psutil
-    st = server_state()
     try:
-        p = psutil.Process(int(st["pid"]))
-        return p if abs(p.create_time() - float(st["created"])) < 2 and p.is_running() else None
+        p = psutil.Process(int(state["pid"]))
+        return p if abs(p.create_time() - float(state["created"])) < 2 and p.is_running() else None
     except (KeyError, ValueError, TypeError, psutil.Error):
         return None
+
+
+def _own_process():
+    """Le serveur qu'EloBot a lancé, ou None."""
+    return process(server_state())
 
 
 def starting() -> bool:
@@ -257,7 +278,7 @@ def start_server(model: dict, foreground: bool = False):
     """Lance le serveur d'EloBot avec ce modèle. En arrière-plan il survit à la fermeture du terminal."""
     import psutil
     engine = model.get("engine") or "poly"
-    t = strata_root() if engine == "strata" else engine_root()
+    t = root(engine)
     cmd = [python(engine), "-X", "utf8", str(APP / "elobot" / "serve.py"), "--engine", "strata", "--config", model["config"], "--port", str(port())]
     env, st = engine_env(engine), settings()
     env.pop("STRATA_API_KEY", None)
@@ -327,10 +348,9 @@ def ensure_model(model: dict | None = None, tick=None) -> dict:
 
 
 def switch(model: dict, tick=None) -> dict:
-    """Change le modèle du serveur en marche (l'ancien est retiré de la carte d'abord). D'un moteur à l'autre, ou d'un modèle
-    de Strata à un autre, le serveur redémarre."""
+    """Change le modèle du serveur en marche (l'ancien est retiré de la carte d'abord). Seul PolyStrata en change sans redémarrer."""
     import threading
-    if "strata" in (model.get("engine"), (health() or {}).get("engine")):
+    if {model.get("engine"), (health() or {}).get("engine")} != {"poly"}:
         stop_server()
         return wait_ready(start_server(model), tick=tick)
     out: dict = {}
@@ -368,9 +388,11 @@ def stop_server(timeout: float = 25.0) -> str:
             raise EloError(f"Un serveur tourne sur le port {port()}, mais EloBot ne l'a pas lancé : "
                            "arrête-le dans sa propre fenêtre (Ctrl+C).")
         return "Aucun serveur EloBot ne tourne."
-    me = psutil.Process()                             # lancés par le serveur lui-même (page web, « Utiliser »), nous ne sommes pas à arrêter
-    keep = {me.pid, *(x.pid for x in me.parents())}
-    children = [c for c in p.children(recursive=True) if c.pid not in keep]
+    me, job = psutil.Process(), process(read_json(DATA / "install.json"))
+    keep = {me, *me.parents()}                        # lancés par le serveur lui-même (page web, « Utiliser »), nous ne sommes pas à arrêter
+    if job:                                           # ni l'installation lancée depuis la page : elle continue sans lui
+        keep |= {job, *job.children(recursive=True)}
+    children = [c for c in p.children(recursive=True) if c not in keep]
     call("/elobot/api/shutdown", {}, timeout=10)
     try:
         p.wait(timeout)
@@ -415,7 +437,7 @@ _poly_seen: tuple = (0.0, [])
 
 
 def _poly_models_apart() -> list[dict]:
-    """La même liste, lue par un programme à part : celui-ci a déjà chargé les paquets de Strata, qui portent les mêmes noms."""
+    """La même liste, lue par un programme à part : celui-ci a déjà chargé les paquets d'un autre moteur, qui portent les mêmes noms."""
     global _poly_seen
     if time.time() - _poly_seen[0] > 3:
         r = subprocess.run([python(), "-X", "utf8", str(Path(__file__).resolve()), "poly"], capture_output=True, text=True, encoding="utf-8",
@@ -425,6 +447,24 @@ def _poly_models_apart() -> list[dict]:
         except ValueError:
             return _poly_seen[1]
     return _poly_seen[1]
+
+
+def _missing(files) -> str | None:
+    gone = next((a for a in files if os.path.isabs(a) and not os.path.exists(a)), None)
+    return f"un fichier du modèle manque ({gone})" if gone else None
+
+
+def _antchonk_models() -> list[dict]:
+    rows = []
+    for f in sorted(ANTCHONK.glob("nemochonk-*.json")):
+        c = read_json(f) or {}
+        if "exe" not in c:                            # <nom>.shared-settings.json, que le serveur écrit à côté
+            continue
+        options, quant = [*c["args"], *c["user_args"]], f.stem.removeprefix("nemochonk-").upper()
+        problem = _missing([c["exe"], c["tokenizer"], *c["lib_dirs"], *options])
+        rows.append({"id": f.stem, "title": f"{NAMES['nemochonk']} {quant}", "config": str(f), "ok": problem is None, "problem": problem,
+                     "context": c["ctx"], "images": "--vision" in options, "quant": quant, "engine": "antchonk"})
+    return rows
 
 
 def _strata_models() -> list[dict]:
@@ -448,19 +488,19 @@ def _strata_models() -> list[dict]:
         _t, config, c = saved.get(name, (0, f, c))
         args = [str(a) for a in c["args"]]
         ctx = next((args[i + 1] for i, a in enumerate(args[:-1]) if a in ("--max-context", "--ctx")), "")
-        gone = next((a for a in args if os.path.isabs(a) and not os.path.exists(a)), None)
+        problem = _missing(args)
         quant = re.search(r"((?:ud-)?i?q\d[a-z0-9_]*|sq-\d+|nvfp4|compact|balanced|ultra|gyro-[a-z])$", name, re.I)
         rows.append({"id": model_id(name, "strata"), "title": f"{name} (moteur Strata)", "config": str(config), "base_config": str(f),
-                     "ok": gone is None, "problem": f"un fichier du modèle manque ({gone})" if gone else None,
+                     "ok": problem is None, "problem": problem,
                      "context": int(ctx) if ctx.isdigit() else None, "images": bool(c.get("vision")) or "--vision" in args,
                      "quant": quant.group(1).upper() if quant else None, "engine": "strata"})
     return rows
 
 
 def installed() -> list[dict]:
-    """Les modèles installés dans les deux moteurs, le dernier utilisé d'abord."""
+    """Les modèles installés dans tous les moteurs, le dernier utilisé d'abord."""
     last = settings().get("last_model")
-    rows = [*(_poly_models() if RUN_ENGINE == "poly" else _poly_models_apart()), *_strata_models()]
+    rows = [*(_poly_models() if RUN_ENGINE == "poly" else _poly_models_apart()), *_antchonk_models(), *_strata_models()]
     return sorted(rows, key=lambda r: (r["id"] != last, r["engine"] != "poly", r["id"]))
 
 
@@ -483,7 +523,7 @@ def find_model(name: str, launch: bool = False) -> dict:
     for test in (lambda r: want in (_plain(r["id"]), _plain(r["title"])),
                  lambda r: _plain(r["id"]).startswith(want), lambda r: want in _plain(r["id"]) or want in _plain(r["title"])):
         hits = [r for r in rows if test(r)]
-        if len(hits) > 1:                             # le même modèle dans les deux moteurs : celui d'EloBot d'abord
+        if len(hits) > 1:                             # le même modèle dans deux moteurs : celui d'EloBot d'abord
             hits = [r for r in hits if r.get("engine") != "strata"] or hits
         if len(hits) > 1 and launch:
             hits = [next((r for i in recent for r in hits if r["id"] == i), None)] if any(r["id"] in recent for r in hits) else hits
@@ -502,9 +542,13 @@ def default_model() -> dict:
     return rows[0]
 
 
+NAMES = {"nemochonk": "Mistral 5 Nano"}              # les modèles dont le fichier ne porte pas le nom que les gens connaissent
+
+
 def short_title(model_id: str) -> str:
     """Un nom court pour l'écran : « Qwen4 35B » plutôt que qwen4-35b-a3b-gsq-rco-q3_k."""
     name, _, engine = (model_id or "").partition("@")
+    name = NAMES.get(name.split("-")[0].lower(), name)
     m = re.match(r"^([a-z]+[\d.]*(?:-[a-z]+)*?)-(\d+b)\b", name, re.I)
     return (f"{m.group(1).replace('-', ' ').title()} {m.group(2).upper()}" if m else name or "aucun modèle") + (" (Strata)" if engine else "")
 

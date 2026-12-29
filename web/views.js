@@ -11,7 +11,7 @@ const mins = (s) => s < 90 ? "environ une minute" : s < 5400 ? `environ ${Math.r
 const page = (box, title, lead) => { box.innerHTML = `<div class="in"><header><h1>${title}</h1><p class="lead">${lead}</p></header></div>`; box.scrollTop = 0; return box.firstElementChild; };
 
 /* ------------------------------------------------------------------ Modèles */
-const FIT = { ok: ["ok", "check", "À l'aise sur ce PC"], tight: ["warn", "warn", "Tient juste"], slow: ["warn", "warn", "Lent : lu depuis le SSD"], linux: ["", "x", "Pas sous Windows"] };
+const FIT = { ok: ["ok", "check", "À l'aise sur ce PC"], tight: ["warn", "warn", "Tient juste"], slow: ["warn", "warn", "Lent : lu depuis le SSD"], linux: ["", "x", "Pas sur ce PC"] };
 async function modeles(box) {
   const p = page(box, "Modèles", "Choisis celui qui répond, ou installe-en un autre. Un seul modèle tourne à la fois sur la carte graphique.");
   const have = el(`<section class="card"><h2>Installés</h2><div class="muted">Lecture…</div></section>`), job = el(`<section class="card" hidden></section>`), cat = el(`<section><h2>À installer</h2><p class="muted">Lecture du catalogue…</p></section>`);
@@ -34,7 +34,7 @@ async function modeles(box) {
     try {
       const { installed } = await elo("models"); current = installed.find((r) => r.current)?.id || ""; ids = installed.map((r) => r.id); have.innerHTML = "<h2>Installés</h2>" + (installed.length ? "" : `<p class="lead">Aucun modèle pour l'instant.</p>`);
       for (const r of installed) {
-        const x = el(`<div class="inst"><div><b>${esc(r.title)}</b><div class="muted small">${esc(r.ok ? [r.context && nf(r.context / 1024) + "K de contexte", r.images && "lit les images", r.engine === "strata" && "moteur Strata"].filter(Boolean).join(" · ") : r.problem)}</div></div>${r.current ? `<span class="tag ok">${icon("check")}${r.status === "loaded" ? "En marche" : "Choisi"}</span>` : ""}<div class="flex">${!r.current && r.ok ? `<button class="btn small main" data-u>Utiliser</button>` : ""}${r.current ? `<button class="btn small" data-v>${r.status === "loaded" ? "Libérer la carte" : "Recharger"}</button>` : ""}<button class="btn small" data-c>Réglages</button>${!r.current ? `<button class="btn small bad" data-d>Supprimer</button>` : ""}</div></div>`);
+        const x = el(`<div class="inst"><div><b>${esc(r.title)}</b><div class="muted small">${esc(r.ok ? [r.context && nf(r.context / 1024) + "K de contexte", r.images && "lit les images", { strata: "moteur Strata", antchonk: "moteur Antchonk" }[r.engine]].filter(Boolean).join(" · ") : r.problem)}</div></div>${r.current ? `<span class="tag ok">${icon("check")}${r.status === "loaded" ? "En marche" : "Choisi"}</span>` : ""}<div class="flex">${!r.current && r.ok ? `<button class="btn small main" data-u>Utiliser</button>` : ""}${r.current ? `<button class="btn small" data-v>${r.status === "loaded" ? "Libérer la carte" : "Recharger"}</button>` : ""}<button class="btn small" data-c>Réglages</button>${!r.current ? `<button class="btn small bad" data-d>Supprimer</button>` : ""}</div></div>`);
         $("[data-c]", x).onclick = () => context(r.id); const v = $("[data-v]", x); if (v) v.onclick = async () => { v.disabled = true; await unload(); drawHave(); };
         const u = $("[data-u]", x), d = $("[data-d]", x);
         if (u) u.onclick = async () => { u.disabled = true; u.textContent = "Chargement…"; await load(r); drawHave(); };
@@ -58,7 +58,7 @@ async function modeles(box) {
           const d = el(`<details class="fam" data-f="${esc(f.family)}" ${open.has(f.family) ? "open" : ""}><summary><div><b>${esc(f.title)}</b> ${f.images ? `<span class="tag">${icon("img")}images</span>` : ""}<p>${esc(f.about)}</p></div><span class="muted small">${lo === hi ? nf(lo) : nf(lo) + " à " + nf(hi)} Go</span>${icon("chev")}</summary><div class="scrollx"><table class="sizes"><thead><tr><th>Version</th><th>Téléchargement</th><th class="hide">Mémoire</th><th>Sur ce PC</th><th></th></tr></thead><tbody></tbody></table></div></details>`);
           for (const z of sizes) {
             const [cls, ic, txt] = FIT[z.fit], r = el(`<table><tbody><tr><td><b>${esc(z.model)}</b>${f.rec.includes(z.model) ? ` <span class="tag">conseillé</span>` : ""}</td><td class="num">${nf(z.download_gb, 1)} Go</td><td class="num hide">${nf(z.need_gb, 1)} Go</td><td><span class="tag ${cls}">${icon(ic)}${txt}</span></td><td>${z.installed ? `<span class="tag ok">${icon("check")}Installé</span>` : `<button class="btn small" ${z.fit === "linux" ? "disabled" : ""}>Installer</button>`}</td></tr></tbody></table>`).querySelector("tr");
-            const b = $("button", r); if (b) b.onclick = () => install(f, z, pc, drawJob); $("tbody", d).append(r);
+            const b = $("button", r); if (b) b.onclick = () => install(f, z, drawJob); $("tbody", d).append(r);
           }
           list.append(d);
         }
@@ -69,8 +69,7 @@ async function modeles(box) {
   };
   drawHave(); drawCat(); every(1000, poll);
 }
-async function install(f, z, pc, done) {
-  if (z.download_gb + 8 > pc.disk_free_gb) { toast(`Pas assez de place : il faut ${nf(z.download_gb + 8)} Go, il reste ${nf(pc.disk_free_gb)} Go.`); return; }
+async function install(f, z, done) {
   const v = await ask({ title: `Installer ${f.title} ${z.model} ?`, text: `${nf(z.download_gb, 1)} Go à télécharger au plus.${z.fit === "slow" ? "\nCe modèle dépasse la mémoire de ton PC : il marchera, mais lentement." : z.fit === "tight" ? "\nIl tient juste en mémoire : attends-toi à moins de vitesse que Qwen4." : ""}${f.license ? "\nLicence : " + f.license : ""}${f.engine === "strata-app" ? "\nCe modèle passe par ton Strata : il y sera visible aussi." : ""}`, ok: "Installer",
     html: `${contextField("")}${f.images ? `<p style="margin:14px 0 0"><label class="check"><input type="checkbox" name="images" checked>Lire les images (environ 1 Go de plus)</label></p>` : ""}` });
   if (!v) return;
@@ -203,7 +202,7 @@ async function reglages(box) {
   const mark = () => { let t = ""; try { t = localStorage.getItem("elobot-theme") || ""; } catch {} th.querySelectorAll("[data-t]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.t === t)); }; mark();
   const care = el(`<section class="card set"><h2>Entretien</h2></section>`);
   for (const [id, name, help, label] of [["check", "Vérifier le PC", "Pilote, puissance, mémoire, disque et moteurs.", "Vérifier"], ["bench", "Tester la vitesse", "Deux questions, une minute.", "Tester"], ["tune", "Chercher les réglages les plus rapides", "Environ 20 minutes. Ne change rien si le réglage actuel est déjà le meilleur.", "Chercher"], ["update", "Mettre le moteur à jour", "Il te montre ce qu'il y a de nouveau et demande avant de remplacer.", "Mettre à jour"], ["import", "Importer une discussion", "Un fichier Markdown d'EloBot ou de Strata.", "Choisir"], ["keys", "Raccourcis clavier", "Tout faire sans la souris.", "Voir"]]) { const r = el(`<div class="line"><span><b>${name}</b><small>${help}</small></span><button type="button" class="btn small">${label}</button></div>`); $("button", r).onclick = () => run(id); care.append(r); }
-  p.append(f, eng, tl, ac, th, care, el(`<section class="card"><h2>À propos</h2><p class="lead">EloBot ${esc(S.state?.version || "")}. Tes discussions sont gardées sur ce PC, dans le dossier <code>EloBot/data/chats</code>, et partagées avec le terminal.</p><p class="lead small">Les moteurs sont PolyStrata (licence MIT), © 2026 Niko1221 et les contributeurs de Strata, © 2026 VecSzn et les contributeurs de PolyStrata, et le Strata installé sur ce PC. Les formules utilisent KaTeX (MIT), la police est Outfit (OFL).</p></section>`));
+  p.append(f, eng, tl, ac, th, care, el(`<section class="card"><h2>À propos</h2><p class="lead">EloBot ${esc(S.state?.version || "")}. Tes discussions sont gardées sur ce PC, dans le dossier <code>EloBot/data/chats</code>, et partagées avec le terminal.</p><p class="lead small">Les moteurs sont PolyStrata (licence MIT), © 2026 Niko1221 et les contributeurs de Strata, © 2026 VecSzn et les contributeurs de PolyStrata, Antchonk pour Mistral 5 Nano (licence MIT), © 2026 Makdok, et le Strata installé sur ce PC. Les formules utilisent KaTeX (MIT), la police est Outfit (OFL).</p></section>`));
   drawEngine(); drawTools(); drawAccess();
 }
 

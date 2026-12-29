@@ -4,6 +4,7 @@
 # le moteur et ses modèles, quand ils sont installés dans ce dossier
 /PolyStrata/
 /PolyStrata-data/
+/Antchonk/
 
 # EloBot Code : le programme et sa page (code/get.py les télécharge, code/build.py et code/web.py les refont)
 /code/bin/
