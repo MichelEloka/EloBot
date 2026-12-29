@@ -175,7 +175,7 @@ def _find_elobot() -> str | None:
 
 
 APPS = [
-    {"id": "elobot", "title": "EloBot Code", "find": _find_elobot, "make": _elobot, "install": f'python "{CODE / "build.py"}"',
+    {"id": "elobot", "title": "EloBot Code", "find": _find_elobot, "make": _elobot, "install": "elobot code install",
      "about": "Le harness d'EloBot : il lit ton projet, écrit le code et lance les commandes.", "aliases": ("elobot-code",)},
     {"id": "claude", "title": "Claude Code", "exe": "claude", "make": _claude, "install": "npm install -g @anthropic-ai/claude-code",
      "about": "L'assistant de code d'Anthropic, dans le terminal.", "aliases": ("claude-code",)},
@@ -258,7 +258,7 @@ def open_window(name: str, folder: str | None = None) -> str:
 def page() -> str:
     """L'adresse de la page web d'EloBot Code, prête à ouvrir : ce lien connecte le navigateur, une seule fois, dans les 5 minutes."""
     if not (CODE / "web" / "index.html").is_file():
-        raise EloError(f'La page web d\'EloBot Code n\'est pas préparée. Lance : python "{CODE / "web.py"}" CHEMIN\\VERS\\opencode.exe')
+        raise EloError("La page web d'EloBot Code n'est pas installée. Lance : elobot code install")
     _app, cmd, env = prepare("elobot")
     full = {**{k: v for k, v in os.environ.items() if not k.startswith("OPENCODE")}, **env}
     r = subprocess.run([*cmd, "pair"], env=full, cwd=str(Path.home()), stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", errors="replace",

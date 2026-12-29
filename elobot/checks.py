@@ -1,6 +1,7 @@
 """Le contrôle du PC : ce qui doit être bon pour que le modèle tourne vite, dit simplement."""
 from __future__ import annotations
 
+import platform
 import shutil
 import subprocess
 
@@ -24,8 +25,13 @@ def run() -> list[dict]:
     import psutil
     out: list[dict] = []
     add = lambda state, name, text: out.append({"state": state, "name": name, "text": text})      # noqa: E731
-    g, h = _gpu(), core.health()
-    if g:
+    g, h = None if core.MAC else _gpu(), core.health()
+    if core.MAC:
+        if platform.machine() == "arm64":
+            add("ok", "Carte graphique", "Puce Apple : la mémoire est partagée entre le processeur et la carte.")
+        else:
+            add("bad", "Carte graphique", "Mac à processeur Intel : le moteur a besoin d'une puce Apple (M1 ou plus récente).")
+    elif g:
         add("ok", "Carte graphique", f"{g['name']}, {core.fr((g['total'] or 0) / 1024, 0)} Go, pilote {g['driver']}")
         if g["limit"] and g["limit"] < 55:
             add("warn", "Puissance", f"Limitée à {g['limit']:.0f} W : branche le PC et choisis le mode Performance, le modèle écrira plus vite.")
@@ -34,8 +40,8 @@ def run() -> list[dict]:
         if (g["temp"] or 0) >= 87:
             add("warn", "Température", f"{g['temp']:.0f} °C : la carte va ralentir. Dégage les aérations.")
     else:
-        add("bad", "Carte graphique", "Aucune carte NVIDIA ne répond. Vérifie le pilote NVIDIA.")
-    battery = psutil.sensors_battery()
+        add("warn", "Carte graphique", "Aucune carte NVIDIA ne répond. Avec une carte AMD, c'est normal ; sinon, vérifie le pilote NVIDIA.")
+    battery = psutil.sensors_battery() if hasattr(psutil, "sensors_battery") else None
     if battery is not None and not battery.power_plugged:
         add("warn", "Alimentation", "Le PC est sur batterie : la carte graphique est bridée.")
     ram = psutil.virtual_memory()

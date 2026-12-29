@@ -37,7 +37,7 @@ rep("tui/src/component/dialog-config.tsx",
     ('(setting.labels?.[index] ?? String(current))', '(setting.labels?.[index] ?? WORDS[String(current)] ?? String(current))'),
     ('export function DialogConfig', '''/** Les valeurs des réglages, telles qu'on les montre ; le fichier garde les mots d'origine. */
 const WORDS: Record<string, string> = {
-  system: "comme Windows", dark: "sombre", light: "clair", hide: "cachée", show: "montrée", auto: "auto", none: "aucun",
+  system: "comme le système", dark: "sombre", light: "clair", hide: "cachée", show: "montrée", auto: "auto", none: "aucun",
   source: "tel quel", rendered: "mis en forme", low: "peu", medium: "moyen", high: "tout", compact: "compact", full: "complet",
   cwd: "ce dossier", global: "partout", horizontal: "horizontal", vertical: "vertical", launch: "dossier de départ", inherit: "dossier de la session",
   manual: "manuelle", select: "à la sélection", primary: "sélection de Linux", both: "les deux", word: "par mot", off: "non", on: "oui",

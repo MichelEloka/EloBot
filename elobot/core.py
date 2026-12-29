@@ -12,7 +12,8 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-WIN = sys.platform == "win32"
+WIN, MAC = sys.platform == "win32", sys.platform == "darwin"
+HERE = "sous Windows" if WIN else "sur Mac" if MAC else "sous Linux"
 APP = Path(__file__).resolve().parents[1]
 WEB = APP / "web"
 DATA = Path(os.environ.get("ELOBOT_DATA") or APP / "data")
@@ -134,13 +135,13 @@ def _headers() -> dict:
 
 def engine_root() -> Path:
     """Le dossier `terminal` de PolyStrata, le moteur d'EloBot."""
-    for place in (os.environ.get("ELOBOT_ENGINE"), settings().get("engine"), APP.parent / "PolyStrata"):
+    for place in (os.environ.get("ELOBOT_ENGINE"), settings().get("engine"), APP / "PolyStrata", APP.parent / "PolyStrata"):
         if place:
             t = Path(place) / "terminal"
             if (t / "serve" / "server.py").is_file():
                 return t
-    raise EloError(f"Le moteur PolyStrata est introuvable à côté de {APP}. "
-                   "Indique son dossier avec la variable ELOBOT_ENGINE.")
+    raise EloError(f"Le moteur PolyStrata est introuvable dans {APP} et à côté. Lance {'install.cmd' if WIN else './install.sh'}, "
+                   "ou indique son dossier avec la variable ELOBOT_ENGINE.")
 
 
 def python(engine: str = "poly") -> str:

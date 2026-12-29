@@ -1,4 +1,4 @@
-// Le robot du logo : il regarde la souris, cligne des yeux, et sourit quand on clique dessus. Immobile si Windows ou l'utilisateur le demande.
+// Le robot du logo : il regarde la souris, cligne des yeux, et sourit quand on clique dessus. Immobile si le système ou l'utilisateur le demande.
 const KEY = "elobot-animate", calm = matchMedia("(prefers-reduced-motion: reduce)");
 let on = true; try { on = localStorage.getItem(KEY) !== "0"; } catch {}
 const robots = [];

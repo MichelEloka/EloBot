@@ -22,7 +22,7 @@ from pathlib import Path
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from elobot import core  # noqa: E402
-from elobot.core import DATA, WIN, EloError  # noqa: E402
+from elobot.core import DATA, HERE, MAC, WIN, EloError  # noqa: E402
 
 CACHE = DATA / "catalog.json"
 JOB = DATA / "install.json"
@@ -31,7 +31,7 @@ CACHE_S = 6 * 3600
 
 # ce que chaque famille est, en une phrase simple
 ABOUT = {
-    "qwen4-gsq": "Le Qwen4 polyvalent en versions compactes de 2 à 3 bits. Le meilleur choix pour ce type de PC.",
+    "qwen4-gsq": "Le Qwen4 polyvalent en versions compactes de 2 à 3 bits. Le meilleur choix pour une carte de 8 Go.",
     "qwen4-gsq-swift": "Qwen4 réentraîné pour réfléchir plus court : les réponses arrivent plus tôt.",
     "qwen4": "Qwen4 dans les versions d'Unsloth, de 2 à 8 bits.",
     "qwen36": "La génération avant Qwen4 : 35 milliards de paramètres, polyvalent, lit les images.",
@@ -48,7 +48,7 @@ ABOUT = {
     "kolibri": "Le modèle européen d'Aleph Alpha.",
     "qwen": "Le grand Qwen3.8 : très capable, mais lourd pour 8 Go de mémoire graphique.",
     "swift": "Le grand Qwen3.8 réentraîné pour réfléchir plus court.",
-    "coder": "Le grand Qwen3.8 réduit au code. Déjà essayé sur ce PC : 13 à 24 tokens/s.",
+    "coder": "Le grand Qwen3.8 réduit au code. Lent sur une carte de 8 Go : 13 à 24 tokens/s mesurés.",
     "gyro": "Les plus petites versions du grand Qwen3.8.",
     "unsloth": "Le grand Qwen3.8 dans les versions d'Unsloth, de 1 à 8 bits.",
     "nvfp4": "Le grand Qwen3.8 en 4 bits pour cartes NVIDIA. Demande beaucoup de RAM.",
@@ -263,7 +263,7 @@ def start_install(family: str, model: str, context: int | None = None, images: b
     `pictures` : aussi le modèle qui crée des images. `again` : déjà installé, seuls ses réglages changent."""
     f, z = resolve(family, model)
     if z["fit"] == "linux":
-        raise EloError(f"{f['title']} ne peut pas être installé sous Windows : son moteur n'existe que sous Linux.")
+        raise EloError(f"{f['title']} ne peut pas être installé {HERE} : son moteur n'existe que sous Linux.")
     free = shutil.disk_usage(core.engine_root()).free / 1e9
     need = (0 if again else z["download_gb"]) + (PICTURES_GB if pictures else 0) + 8
     if free < need:
@@ -500,15 +500,20 @@ def _job(spec_path: str) -> int:
         if spec.get("pictures"):
             cmd += ["--images", "qwen-image"]
         print("commande :", " ".join(cmd), flush=True)
+        began, said = time.time(), ""
         p = subprocess.Popen(cmd, cwd=str(core.engine_root()), env=_safe_env(), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, text=True,
                              encoding="utf-8", errors="replace")
         error, config, last = None, None, (time.time(), 0)
         for line in p.stdout:
             try:
                 e = json.loads(line)
-            except ValueError:
+            except ValueError:                         # sur Mac, setup n'écrit pas d'événements : ses phrases vont au journal, la dernière à l'écran
+                if MAC and line.strip():
+                    print(line.rstrip(), flush=True)
+                    said = line.strip()
+                    update(step=re.sub(r"\x1b\[[0-9;]*m", "", said)[:90], done_bytes=0, total_bytes=0, speed=0)
                 continue
-            kind = e.get("event")
+            kind = e.get("event") if isinstance(e, dict) else None
             if kind != "progress":
                 print(line.rstrip(), flush=True)
             if kind == "step":
@@ -523,6 +528,10 @@ def _job(spec_path: str) -> int:
             elif kind == "done":
                 config = e.get("run_config")
         code = p.wait()
+        if MAC and code == 0 and not config:           # les réglages que cette installation vient d'écrire
+            new = [f for f in core.engine_root().glob("strata-*.json") if f.stat().st_mtime >= began - 1]
+            config = str(max(new, key=lambda f: f.stat().st_mtime)) if new else None
+        error = error or (said if code else None)
         if code or not config:
             raise EloError(error or f"setup s'est arrêté (code {code}). Journal : {LOG}")
         model = next((r["id"] for r in core.installed() if Path(r["config"]).name == Path(config).name), None)

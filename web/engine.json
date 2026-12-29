@@ -25,7 +25,7 @@
  [
   "vram_reserve_mib",
   "Mémoire de la carte laissée aux autres programmes",
-  "Plus il en reste, plus Windows est à l'aise ; moins il en reste, plus le modèle va vite.",
+  "Plus il en reste, plus le système est à l'aise ; moins il en reste, plus le modèle va vite.",
   [
    [
     "",

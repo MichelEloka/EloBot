@@ -1151,7 +1151,7 @@ class EloApp(App):
             return
         _new, f, z = row
         if z["fit"] == "linux":
-            self.notify(f"{f['title']} ne peut pas être installé sous Windows : son moteur n'existe que sous Linux.", severity="warning")
+            self.notify(f"{f['title']} ne peut pas être installé {core.HERE} : son moteur n'existe que sous Linux.", severity="warning")
             return
         note = {"slow": "\nIl dépasse la mémoire de ton PC : il marchera, mais lentement.", "tight": "\nIl tient juste en mémoire : attends-toi à moins de vitesse que Qwen4."}.get(z["fit"], "")
         got = await self.push_screen_wait(Pick(f"Installer {f['title']} {z['model']} ({core.fr(z['download_gb'])} Go au plus)", [

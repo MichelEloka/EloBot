@@ -18,7 +18,7 @@ HELP = """
   elobot use NOM              charger un modèle installé
   elobot install              parcourir et installer (34 familles)
   elobot install FAMILLE [VERSION] [--context 131072] [--no-images]
-  elobot install C:\\chemin\\modele.gguf    utiliser un fichier déjà sur ton PC
+  elobot install CHEMIN/modele.gguf    utiliser un fichier déjà sur ton PC
   elobot remove NOM           supprimer un modèle
 
   [b]Serveur[/]
@@ -33,6 +33,7 @@ HELP = """
   [b]Harness[/]
   elobot code                 EloBot Code, le harness d'EloBot, dans ce dossier (ou : elobot code DOSSIER)
   elobot code web             EloBot Code dans le navigateur
+  elobot code install         installer EloBot Code, ou le remettre à jour après une nouvelle version d'EloBot
   elobot code -c              reprendre la dernière session
   elobot code run "travail"   lui donner un travail sans ouvrir l'interface (toutes ses commandes : elobot code --help)
   elobot code claude          un autre harness sur ton modèle : claude, codex, copilot, opencode, qwen, cline
@@ -235,6 +236,9 @@ def cmd_code(args) -> int:
         name = "elobot"
     if name == "elobot":
         word = args[0] if args else ""
+        if word == "install":                         # le programme prêt à l'emploi, sinon fabriqué ici
+            import subprocess
+            return subprocess.call([core.python(), "-X", "utf8", str(harness.CODE / "get.py"), *args[1:]])
         if word == "web":
             import webbrowser
             ready()

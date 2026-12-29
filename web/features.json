@@ -34,7 +34,7 @@
   {"group": "Réglages", "items": [
     {"id": "system", "icon": "pen", "title": "Consignes et créativité", "text": "Ce que le modèle doit toujours respecter"},
     {"id": "engine", "icon": "gear", "title": "Réglages du moteur", "text": "Mise en veille, mémoire, accélération"},
-    {"id": "theme", "icon": "moon", "title": "Thème clair ou sombre", "text": "Ou celui de Windows", "webonly": true},
+    {"id": "theme", "icon": "moon", "title": "Thème clair ou sombre", "text": "Ou celui du système", "webonly": true},
     {"id": "animate", "icon": "eye", "title": "Animer le logo", "text": "Le robot suit la souris, ou reste immobile"},
     {"id": "update", "icon": "refresh", "title": "Mettre le moteur à jour", "text": "Avec un essai avant de remplacer l'ancien"},
     {"id": "keys", "icon": "keyboard", "title": "Raccourcis clavier", "text": "Tout faire sans la souris", "key": "?", "tkey": "?"},

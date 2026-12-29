@@ -1,0 +1,20 @@
+#!/bin/sh
+# La commande « elobot » sous Linux et macOS (et dans Git Bash sous Windows, où elobot.cmd sert partout ailleurs).
+here=$0
+while [ -L "$here" ]; do                              # install.sh pose un lien vers ce fichier dans ~/.local/bin
+  link=$(readlink "$here")
+  case $link in /*) here=$link ;; *) here=$(dirname "$here")/$link ;; esac
+done
+app=$(cd "$(dirname "$here")/.." && pwd -P) || exit 5
+py=
+for engine in "$ELOBOT_ENGINE" "$app/PolyStrata" "$app/../PolyStrata"; do
+  [ -n "$engine" ] || continue
+  for p in "$engine/terminal/.venv/bin/python" "$engine/terminal/.venv/Scripts/python.exe"; do
+    [ -x "$p" ] && { py=$p; break 2; }
+  done
+done
+[ -n "$py" ] || { echo "elobot : le moteur PolyStrata n'est pas installé. Lance d'abord : $app/install.sh" >&2; exit 5; }
+case $(uname -s) in MINGW*|MSYS*|CYGWIN*) app=$(cygpath -m "$app") ;; esac
+PYTHONUTF8=1 PYTHONPATH=$app
+export PYTHONUTF8 PYTHONPATH
+exec "$py" -m elobot "$@"
