@@ -32,6 +32,8 @@ PREVIEW_CSP = ("sandbox allow-scripts allow-modals; default-src 'none'; script-s
                "img-src data: blob:; font-src data:; media-src data: blob:; frame-ancestors 'self'")
 _catalog_lock = threading.Lock()
 STARTED = time.time()
+NAP = 300                                              # secondes sans tourner : au-delà, le PC a dormi
+CARD_LOST = re.compile(r"cudaMemGetInfo|zeroing VRAM")  # ce que répond le moteur, sans s'arrêter, quand la carte a perdu le modèle
 
 
 def _file(name: str) -> tuple[bytes, str] | None:
@@ -176,7 +178,33 @@ def _shutdown(svc) -> None:
     os._exit(0)
 
 
-_make_handler, _make_hub = server.make_handler, server.hub_from_config
+def _watch_sleep(svc) -> None:
+    """Une longue veille du PC vide la carte graphique : le modèle est déchargé au réveil, et la question suivante le recharge."""
+    last = time.time()
+    while True:
+        time.sleep(5)
+        now = time.time()
+        if now - last > NAP:
+            try:
+                print(f"[elobot] le PC a dormi {(now - last) / 60:.0f} min : {svc.unload()}", flush=True)
+            except Exception:                          # noqa: BLE001 - la surveillance continue
+                traceback.print_exc()
+        last = now
+
+
+_make_handler, _make_hub, _fatal = server.make_handler, server.hub_from_config, getattr(server.StrataEngine, "_raise_if_fatal_gpu", None)
+
+
+def raise_if_fatal_gpu(engine, line: str) -> None:
+    """Une carte qui a perdu le modèle compte comme une panne du moteur : il est relancé à la demande suivante, au lieu de refuser tout."""
+    if not CARD_LOST.search(line):
+        return _fatal(engine, line)
+    try:
+        _fatal(engine, "ERR fatal GPU error: " + line[4:].strip())
+    except server.EngineDied:
+        lost = server.EngineDied("La carte graphique a perdu le modèle, sans doute pendant une veille du PC. Renvoie ta question : il se recharge.")
+        lost.restarts = False                          # sinon le moteur ajoute sa propre explication, en anglais
+        raise lost from None
 
 
 def hub_from_config(cfg, path=None):
@@ -186,6 +214,7 @@ def hub_from_config(cfg, path=None):
 
 def make_handler(svc):
     base = _make_handler(svc)
+    threading.Thread(target=_watch_sleep, args=(svc,), daemon=True).start()
     if ENGINE_ID == "poly":                            # un harness qui nomme un autre modèle installé le fait charger, au lieu d'être refusé
         svc.switch_on_request = True
 
@@ -290,6 +319,8 @@ def make_handler(svc):
 
 def main() -> int:
     server.make_handler, server.hub_from_config = make_handler, hub_from_config
+    if _fatal:
+        server.StrataEngine._raise_if_fatal_gpu = raise_if_fatal_gpu
     catalog.repair_paused_configs()
     if sys.stdout.isatty():
         from elobot import logo
