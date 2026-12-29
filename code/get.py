@@ -1,8 +1,9 @@
 """Installe EloBot Code : le programme prêt à l'emploi de cette version d'EloBot, sinon il est fabriqué sur ce PC.
 
-    python get.py [--build]
+    python get.py [--build | --again]
 
 --build : le fabriquer sans rien chercher de prêt (il faut git et Node.js).
+--again : le remplacer même s'il est déjà là, à la bonne version.
 Les fichiers viennent de la page « Releases » du dépôt et sont comparés à la liste SHA256SUMS de la même version.
 """
 from __future__ import annotations
@@ -27,6 +28,7 @@ ARCH = {"amd64": "x64", "x86_64": "x64", "arm64": "arm64", "aarch64": "arm64"}.g
 SYSTEM = f"{ {'win32': 'windows', 'darwin': 'macos'}.get(sys.platform, 'linux') }-{ARCH}"
 PROGRAM, PAGE, SUMS = f"elobot-code-{SYSTEM}.zip", "elobot-code-web.zip", "SHA256SUMS"
 TAG = f"v{__version__}"
+STAMP = HERE / "bin" / "version.txt"                    # la version d'EloBot dont vient le programme installé
 
 
 def fetch(name: str, folder: Path) -> Path | None:
@@ -74,6 +76,10 @@ def download() -> bool:
 
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    here = (HERE / "bin" / build.EXE).is_file() and (HERE / "web" / "index.html").is_file()
+    if here and STAMP.is_file() and STAMP.read_text() == TAG and not {"--build", "--again"} & set(sys.argv):
+        build.say(f"EloBot Code est déjà là, à la version {TAG}.")
+        return 0
     if "--build" in sys.argv or not download():
         missing = [t for t in ("git", "node", "npm") if not shutil.which(t)]
         if missing:
@@ -83,6 +89,7 @@ def main() -> int:
             code = subprocess.call([sys.executable, str(HERE / script)])
             if code:
                 return code
+    STAMP.write_text(TAG)
     build.say("EloBot Code est installé : elobot code")
     return 0
 
