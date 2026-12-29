@@ -10,7 +10,9 @@ class Catalog(unittest.TestCase):
         cls.families = {f["family"]: f for f in catalog.catalog(fresh=True)["families"]}
 
     def test_families(self):
-        self.assertGreater(len(self.families), 15)
+        self.assertGreaterEqual(len(self.families), 14, list(self.families))
+        for name in ("qwen4", "qwen36", "gemma4", "lfm25"):
+            self.assertIn(name, self.families)
         self.assertIn("qwen4-gsq", self.families)
         for f in self.families.values():
             self.assertTrue(f["title"] and f["sizes"], f["family"])

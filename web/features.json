@@ -12,7 +12,7 @@
   ]},
   {"group": "Modèles", "items": [
     {"id": "switch", "icon": "swap", "title": "Changer de modèle", "text": "Parmi ceux installés sur ce PC"},
-    {"id": "install", "icon": "box", "title": "Installer un modèle", "text": "34 familles, avec ce qui tient sur ton PC", "tkey": "F2"},
+    {"id": "install", "icon": "box", "title": "Installer un modèle", "text": "Toute la liste, avec ce qui tient sur ton PC", "tkey": "F2"},
     {"id": "own", "icon": "file", "title": "Utiliser mon fichier GGUF", "text": "Un modèle que tu as déjà téléchargé"},
     {"id": "context", "icon": "sliders", "title": "Changer le contexte ou les images", "text": "Ce que le modèle garde en tête, de 32K à 256K"},
     {"id": "unload", "icon": "power", "title": "Libérer la carte graphique", "text": "Le modèle revient à la question suivante"}

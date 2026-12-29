@@ -11,7 +11,7 @@ const mins = (s) => s < 90 ? "environ une minute" : s < 5400 ? `environ ${Math.r
 const page = (box, title, lead) => { box.innerHTML = `<div class="in"><header><h1>${title}</h1><p class="lead">${lead}</p></header></div>`; box.scrollTop = 0; return box.firstElementChild; };
 
 /* ------------------------------------------------------------------ Modèles */
-const FIT = { ok: ["ok", "check", "À l'aise sur ce PC"], tight: ["warn", "warn", "Tient juste"], slow: ["warn", "warn", "Lent : lu depuis le SSD"], linux: ["", "x", "Linux seulement"] };
+const FIT = { ok: ["ok", "check", "À l'aise sur ce PC"], tight: ["warn", "warn", "Tient juste"], slow: ["warn", "warn", "Lent : lu depuis le SSD"], linux: ["", "x", "Pas sous Windows"] };
 async function modeles(box) {
   const p = page(box, "Modèles", "Choisis celui qui répond, ou installe-en un autre. Un seul modèle tourne à la fois sur la carte graphique.");
   const have = el(`<section class="card"><h2>Installés</h2><div class="muted">Lecture…</div></section>`), job = el(`<section class="card" hidden></section>`), cat = el(`<section><h2>À installer</h2><p class="muted">Lecture du catalogue…</p></section>`);

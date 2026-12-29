@@ -16,7 +16,7 @@ HELP = """
   [b]Modèles[/]
   elobot models               modèles installés
   elobot use NOM              charger un modèle installé
-  elobot install              parcourir et installer (34 familles)
+  elobot install              parcourir et installer
   elobot install FAMILLE [VERSION] [--context 131072] [--no-images]
   elobot install CHEMIN/modele.gguf    utiliser un fichier déjà sur ton PC
   elobot remove NOM           supprimer un modèle

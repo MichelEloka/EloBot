@@ -13,7 +13,6 @@ import urllib.request
 from pathlib import Path
 
 WIN, MAC = sys.platform == "win32", sys.platform == "darwin"
-HERE = "sous Windows" if WIN else "sur Mac" if MAC else "sous Linux"
 APP = Path(__file__).resolve().parents[1]
 WEB = APP / "web"
 DATA = Path(os.environ.get("ELOBOT_DATA") or APP / "data")

@@ -27,7 +27,7 @@ class Cli(unittest.TestCase):
         for args, word in ((["help"], "elobot install"), (["harness"], "EloBot Code"), (["status"], "Essai 35B"), (["doctor"], "Disque")):
             with self.subTest(args):
                 code, out = elobot(*args)
-                self.assertEqual(code, 0, out)
+                self.assertIn(code, (0, 1) if args == ["doctor"] else (0,), out)      # doctor rend 1 tant qu'aucun modèle n'est installé
                 self.assertIn(word, out)
 
     def test_mistyped_command(self):

@@ -22,7 +22,7 @@ from pathlib import Path
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from elobot import core  # noqa: E402
-from elobot.core import DATA, HERE, MAC, WIN, EloError  # noqa: E402
+from elobot.core import DATA, MAC, WIN, EloError  # noqa: E402
 
 CACHE = DATA / "catalog.json"
 JOB = DATA / "install.json"
@@ -54,10 +54,10 @@ ABOUT = {
     "nvfp4": "Le grand Qwen3.8 en 4 bits pour cartes NVIDIA. Demande beaucoup de RAM.",
     "ornith122": "Le grand Ornith, 122 milliards de paramètres. Demande beaucoup de RAM.",
     "hy4-flash": "Le très grand modèle de Tencent, lu en partie depuis le SSD.",
-    "glm": "GLM 5.3 Flash. Son moteur n'existe que sous Linux.",
-    "deepseek": "DeepSeek V4 Flash. Son moteur n'existe que sous Linux.",
-    "qwen3next": "Qwen3-Next 80B. Son moteur n'existe que sous Linux.",
-    "nemochonk": "Mistral 5 Nano. Son moteur n'existe que sous Linux.",
+    "glm": "GLM 5.3 Flash. Son moteur n'existe pas sous Windows.",
+    "deepseek": "DeepSeek V4 Flash. Son moteur n'existe pas sous Windows.",
+    "qwen3next": "Qwen3-Next 80B. Son moteur n'existe pas sous Windows.",
+    "nemochonk": "Mistral 5 Nano. Son moteur n'existe pas sous Windows.",
     # les familles qui passent par le moteur de Strata
     "strata/nemochonk": "Mistral 5 Nano : 95 milliards de paramètres, 7 actifs. Lit les images.",
     "strata/inkling-2-mini": "Le petit modèle de Thinking Machines, en versions de 1 à 4 bits.",
@@ -70,6 +70,8 @@ ABOUT = {
 }
 ORDER = ["qwen4-gsq", "qwen4-gsq-swift", "qwen4", "strata/qwen4-35b-a3b", "strata/glimmer", "strata/inkling-2-mini", "strata/nemochonk",
          *(k for k in ABOUT if not k.startswith("strata/")), "strata/ornith", "strata/hy4-flash", "strata/ling-3.2-air", "strata/deepseek41"]
+# sur Mac, la liste du moteur s'arrête à Qwen3.8 et Hy4, mais son installeur accepte aussi ces familles (docs/MAC.md de PolyStrata)
+MAC_FAMILIES = ("qwen36", "gemma4", "ornith", "tiel", "minicpmv", "lfm25", "inkling", "glm", "deepseek")
 SAME = {"qwen36": "qwen36-strata", "qwen4-35b-a3b": "qwen4", "inkling-2-mini": "inkling"}                    # la même famille sous un autre nom : (Strata, PolyStrata)
 
 
@@ -109,7 +111,7 @@ def _build() -> dict:
                          "fit": fit, "installed": have.get(tag)})
         rec = list(fam.get("rec") or ())[:1]
         if not rec and poly and not linux_only:        # sinon le choix de setup lui-même pour ce PC
-            rec = [S.poly_default(fam["models"], ram, vram)]
+            rec = [S.poly_default(fam.get("models") or S.family_models(fid), ram, vram)]
         families.append({"family": fid, "title": fam["title"], "about": ABOUT.get(fid) or str(fam.get("about") or "")[:160],
                          "by": str(fam.get("by") or ""), "images": bool(images), "license": fam.get("license"),
                          "engine": "poly" if poly else "strata", "rec": rec, "sizes": rows})
@@ -117,9 +119,13 @@ def _build() -> dict:
     for r in s.model_table(hw):
         family(r["family"], [{"model": z["model"], "download": z["download_gb"], "need": z.get("fit_gb") or z["download_gb"]} for z in r["sizes"]],
                r.get("images"))
-    for fid, fam in S.QWEN4_FAMILIES.items():          # le catalogue de PolyStrata ne liste pas encore Qwen4 : ses propres tables
-        family(fid, [{"model": m, "download": d["download_gb"], "need": S.poly_ram_need(d, vram) + vram}
-                     for m, d in fam["models"].items()], fam.get("vision"))
+    more = {fid: fam["models"] for fid, fam in S.QWEN4_FAMILIES.items()}      # la liste de PolyStrata n'a pas encore Qwen4 : ses propres tables
+    if MAC:
+        more.update({fid: S.family_models(fid) for fid in MAC_FAMILIES if fid in S.FAMILIES})
+    for fid, models in more.items():
+        if all(f["family"] != fid for f in families):
+            family(fid, [{"model": m, "download": d["download_gb"], "need": S.poly_ram_need(d, vram) + vram} for m, d in models.items()],
+                   tables[fid].get("vision"))
     return {"built": time.time(), "families": families,
             "pc": {"ram_gb": ram, "vram_gb": vram, "gpu": (cards[0]["name"].replace("NVIDIA GeForce ", "") if cards else None),
                    "disk_free_gb": hw.get("disk_free_gb")}}
@@ -263,7 +269,7 @@ def start_install(family: str, model: str, context: int | None = None, images: b
     `pictures` : aussi le modèle qui crée des images. `again` : déjà installé, seuls ses réglages changent."""
     f, z = resolve(family, model)
     if z["fit"] == "linux":
-        raise EloError(f"{f['title']} ne peut pas être installé {HERE} : son moteur n'existe que sous Linux.")
+        raise EloError(f"{f['title']} ne peut pas être installé sous Windows : son moteur n'existe pas pour ce système.")
     free = shutil.disk_usage(core.engine_root()).free / 1e9
     need = (0 if again else z["download_gb"]) + (PICTURES_GB if pictures else 0) + 8
     if free < need:
