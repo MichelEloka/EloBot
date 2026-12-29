@@ -1,9 +1,9 @@
-"""Fabrique bin/elobot-code.exe : OpenCode 2.6.7, plus les changements d'EloBot (dossier changes/).
+"""Fabrique bin/elobot-code (.exe sous Windows) : OpenCode 2.6.7, plus les changements d'EloBot (dossier changes/).
 
     python build.py [--source DOSSIER]
 
-Il faut git et Node.js. Tout ce qui est téléchargé reste dans WORK (AppData/Local/elobot-build), que tu peux supprimer après : le programme n'en
-a pas besoin. Ce dossier est à part parce que Bun échoue dès qu'un accent se trouve dans son chemin.
+Il faut git et Node.js. Tout ce qui est téléchargé reste dans WORK (AppData/Local/elobot-build sous Windows, ~/.cache/elobot-build ailleurs),
+que tu peux supprimer après : le programme n'en a pas besoin. Ce dossier est à part parce que Bun échoue dès qu'un accent se trouve dans son chemin.
 --source : une copie d'OpenCode 2.6.7 déjà là. La page web est à part, dans web/ : web.py la prépare.
 """
 from __future__ import annotations
@@ -29,6 +29,22 @@ def run(*cmd, cwd=None, env=None) -> None:
     exe = shutil.which(str(cmd[0])) or sys.exit(f"{cmd[0]} est introuvable : installe-le, puis recommence.")
     if subprocess.call([exe, *map(str, cmd[1:])], cwd=cwd, env=env):
         sys.exit(f"Arrêt : « {' '.join(map(str, cmd))} » a échoué.")
+
+
+def place(made: Path) -> Path:
+    """Met le programme dans bin/, même si l'ancien est ouvert."""
+    out = HERE / "bin" / EXE
+    out.parent.mkdir(exist_ok=True)
+    if out.exists():                                  # Windows refuse d'écraser un programme ouvert, mais accepte de le renommer
+        out.rename(out.with_name(f"{EXE}.{int(time.time())}.old"))
+    shutil.copy2(made, out)
+    out.chmod(0o755)
+    for old in out.parent.glob(f"{EXE}.*.old"):
+        try:
+            old.unlink()
+        except OSError:
+            pass                                      # encore ouvert : supprimé à la prochaine installation
+    return out
 
 
 def main() -> None:
@@ -67,18 +83,7 @@ def main() -> None:
     made = max((source / "packages/cli/dist").glob(f"cli-*/bin/{EXE}"), key=lambda p: p.stat().st_mtime)
     if VERSION not in subprocess.run([str(made), "--version"], capture_output=True, text=True, encoding="utf-8").stdout:
         sys.exit("Le programme fabriqué ne démarre pas : l'ancien est gardé.")
-    out = HERE / "bin" / EXE
-    out.parent.mkdir(exist_ok=True)
-    if out.exists():                                  # Windows refuse d'écraser un programme ouvert, mais accepte de le renommer
-        old = out.with_name(f"{EXE}.{int(time.time())}.old")
-        out.rename(old)
-    shutil.copy2(made, out)
-    for old in out.parent.glob(f"{EXE}.*.old"):
-        try:
-            old.unlink()
-        except OSError:
-            pass                                      # encore ouvert : supprimé à la prochaine fabrication
-    say(f"Prêt : {out}")
+    say(f"Prêt : {place(made)}")
 
 
 if __name__ == "__main__":

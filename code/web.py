@@ -1,8 +1,9 @@
 """Prépare web/ : la page web d'OpenCode 2.6.7 (celle livrée dans son programme officiel), au nom et aux couleurs d'EloBot.
 
-    python web.py CHEMIN\\VERS\\opencode.exe
+    python web.py [PROGRAMME]
 
-Le programme officiel doit être le 2.6.7 : opencode.ai, ou la page « releases » de github.com/anomalyco/opencode. Il est seulement lu.
+Sans argument, le programme officiel est téléchargé (114 Mo) puis effacé. Sinon, PROGRAMME est un opencode 2.6.7 déjà sur le PC. Il est seulement
+lu, et la page est la même dans tous : celui d'un autre système convient aussi.
 Le code de la page n'est pas modifié : ses textes, ses thèmes et ses icônes sont des fichiers à part ; changes/webpatch.py s'occupe du mot dessiné.
 """
 from __future__ import annotations
@@ -13,6 +14,9 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
+import urllib.request
+import zipfile
 from pathlib import Path
 
 from PIL import Image
@@ -20,6 +24,8 @@ from PIL import Image
 HERE = Path(__file__).resolve().parent
 OUT, LOGO = HERE / "web", HERE.parent / "assets" / "logo.png"
 VERSION = "2.6.7"
+OFFICIAL = f"https://github.com/anomalyco/opencode/releases/download/v{VERSION}/opencode-darwin-arm64.zip"      # le plus petit
+SHA256 = "d9e33dc8611784f98bfdf290a43fa3cd08c6c3da81e241bea583fe09c728ce51"
 sys.path.insert(0, str(HERE / "changes"))
 
 from webpatch import patch  # noqa: E402
@@ -76,12 +82,31 @@ def put(path: Path, text: str) -> None:
     path.write_text(text, encoding="utf-8", newline="\n")
 
 
+def official(folder: Path) -> Path:
+    """Le programme officiel d'OpenCode, vérifié."""
+    print(f"● Téléchargement de la page d'OpenCode {VERSION}", flush=True)
+    pack = folder / "opencode.zip"
+    with urllib.request.urlopen(OFFICIAL, timeout=60) as r, open(pack, "wb") as f:
+        shutil.copyfileobj(r, f, 1 << 20)
+    if hashlib.sha256(pack.read_bytes()).hexdigest() != SHA256:
+        sys.exit("Le fichier téléchargé n'est pas celui attendu : rien n'est changé.")
+    with zipfile.ZipFile(pack) as z:
+        return Path(z.extract("opencode", folder))
+
+
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    exe = Path(sys.argv[1]) if len(sys.argv) > 1 else sys.exit(__doc__)
+    if len(sys.argv) < 2:
+        with tempfile.TemporaryDirectory(prefix="elobot-") as tmp:
+            return make(official(Path(tmp)))
+    exe = Path(sys.argv[1])
     said = subprocess.run([str(exe), "--version"], capture_output=True, text=True, encoding="utf-8", stdin=subprocess.DEVNULL).stdout
     if VERSION not in said:
         sys.exit(f"Il faut OpenCode {VERSION}, et non : {said.strip() or exe}")
+    make(exe)
+
+
+def make(exe: Path) -> None:
     new = OUT.with_name("web.new")
     shutil.rmtree(new, ignore_errors=True)
     if subprocess.call([shutil.which("node") or sys.exit("Node.js est introuvable."), str(HERE / "changes" / "webget.mjs"), str(exe), str(new)]):
