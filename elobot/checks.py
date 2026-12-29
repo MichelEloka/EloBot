@@ -1,0 +1,57 @@
+"""Le contrôle du PC : ce qui doit être bon pour que le modèle tourne vite, dit simplement."""
+from __future__ import annotations
+
+import shutil
+import subprocess
+
+from elobot import core
+
+
+def _gpu() -> dict | None:
+    q = "name,driver_version,memory.total,memory.used,temperature.gpu,power.limit,enforced.power.limit"
+    try:
+        r = subprocess.run(["nvidia-smi", f"--query-gpu={q}", "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=15,
+                           creationflags=subprocess.CREATE_NO_WINDOW if core.WIN else 0)
+        v = [x.strip() for x in r.stdout.splitlines()[0].split(",")]
+    except (OSError, IndexError, subprocess.SubprocessError):
+        return None
+    num = lambda s: float(s) if s.replace(".", "", 1).isdigit() else None      # noqa: E731
+    return {"name": v[0], "driver": v[1], "total": num(v[2]), "used": num(v[3]), "temp": num(v[4]), "limit": num(v[6]) or num(v[5])}
+
+
+def run() -> list[dict]:
+    """[{"state": "ok" | "warn" | "bad", "name", "text"}]"""
+    import psutil
+    out: list[dict] = []
+    add = lambda state, name, text: out.append({"state": state, "name": name, "text": text})      # noqa: E731
+    g, h = _gpu(), core.health()
+    if g:
+        add("ok", "Carte graphique", f"{g['name']}, {core.fr((g['total'] or 0) / 1024, 0)} Go, pilote {g['driver']}")
+        if g["limit"] and g["limit"] < 55:
+            add("warn", "Puissance", f"Limitée à {g['limit']:.0f} W : branche le PC et choisis le mode Performance, le modèle écrira plus vite.")
+        elif g["limit"]:
+            add("ok", "Puissance", f"Jusqu'à {g['limit']:.0f} W")
+        if (g["temp"] or 0) >= 87:
+            add("warn", "Température", f"{g['temp']:.0f} °C : la carte va ralentir. Dégage les aérations.")
+    else:
+        add("bad", "Carte graphique", "Aucune carte NVIDIA ne répond. Vérifie le pilote NVIDIA.")
+    battery = psutil.sensors_battery()
+    if battery is not None and not battery.power_plugged:
+        add("warn", "Alimentation", "Le PC est sur batterie : la carte graphique est bridée.")
+    ram = psutil.virtual_memory()
+    free = ram.available / 2**30
+    add("ok" if free > 2 else "warn", "Mémoire vive", f"{core.fr(free)} Go libres sur {ram.total / 2**30:.0f} Go" + ("" if free > 2 else " : ferme d'autres programmes"))
+    disk = shutil.disk_usage(core.engine_root()).free / 1e9
+    add("ok" if disk > 40 else "warn", "Disque", f"{disk:.0f} Go libres" + ("" if disk > 40 else " : trop peu pour la plupart des modèles"))
+    rows = core.installed()
+    good = [r for r in rows if r["ok"]]
+    add("ok" if good else "bad", "Modèles", f"{len(good)} prêt" + ("s" if len(good) > 1 else "") if good else "Aucun modèle prêt : installe-en un.")
+    for r in rows:
+        if not r["ok"]:
+            add("bad", core.short_title(r["id"]), str(r["problem"]))
+    add("ok", "Moteurs", "PolyStrata" + (" et Strata" if core.strata_home() else ""))
+    if h:
+        add("ok" if h.get("loaded") else "warn", "Serveur", f"{core.short_title(h['id'])} " + ("répond" if h.get("loaded") else "est déchargé") + f" sur {core.base_url()}")
+    else:
+        add("warn", "Serveur", "Arrêté. Pour le démarrer : elobot start")
+    return out

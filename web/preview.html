@@ -1,0 +1,5 @@
+<!DOCTYPE html><html lang="fr"><meta charset="utf-8"><title>Aperçu</title>
+<script>addEventListener("message", function once(e) {
+  if (e.source !== parent || typeof e.data !== "string") return;
+  removeEventListener("message", once); document.open(); document.write(e.data); document.close();
+}); parent.postMessage("elobot-preview-ready", "*");</script></html>

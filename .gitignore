@@ -1,0 +1,15 @@
+# tes discussions, réglages, journaux et la configuration des harness restent sur ce PC
+/data/
+
+# le moteur et ses modèles, quand ils sont installés dans ce dossier
+/PolyStrata/
+/PolyStrata-data/
+
+# EloBot Code : le programme et sa page (code/get.py les télécharge, code/build.py et code/web.py les refont)
+/code/bin/
+/code/web/
+/code/web.new/
+/code/changes/fr.json
+
+__pycache__/
+*.pyc

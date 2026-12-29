@@ -1,0 +1,116 @@
+[
+ [
+  "idle_unload_s",
+  "Mise en veille",
+  "Rend la carte graphique quand tu ne t'en sers pas. Le modèle revient à la question suivante.",
+  [
+   [
+    "",
+    "Jamais"
+   ],
+   [
+    "600",
+    "Après 10 minutes"
+   ],
+   [
+    "1800",
+    "Après 30 minutes"
+   ],
+   [
+    "3600",
+    "Après 1 heure"
+   ]
+  ]
+ ],
+ [
+  "vram_reserve_mib",
+  "Mémoire de la carte laissée aux autres programmes",
+  "Plus il en reste, plus Windows est à l'aise ; moins il en reste, plus le modèle va vite.",
+  [
+   [
+    "",
+    "Conseillée"
+   ],
+   [
+    "640",
+    "640 Mo : le plus rapide"
+   ],
+   [
+    "1024",
+    "1 Go"
+   ],
+   [
+    "2048",
+    "2 Go : pour un jeu léger à côté"
+   ]
+  ]
+ ],
+ [
+  "reasoning_budget_tokens",
+  "Réflexion la plus longue",
+  "Coupe la réflexion quand elle dépasse cette longueur.",
+  [
+   [
+    "",
+    "Sans limite"
+   ],
+   [
+    "1024",
+    "1 000 tokens"
+   ],
+   [
+    "4096",
+    "4 000 tokens"
+   ],
+   [
+    "16384",
+    "16 000 tokens"
+   ]
+  ]
+ ],
+ [
+  "mtp",
+  "Accélération par brouillon",
+  "Le modèle devine plusieurs mots d'avance. À laisser en marche, sauf pour gagner de la mémoire.",
+  [
+   [
+    "",
+    "En marche"
+   ],
+   [
+    "false",
+    "Arrêtée"
+   ]
+  ]
+ ],
+ [
+  "drop_oldest",
+  "Quand une discussion devient trop longue",
+  "Oublier le début permet de continuer ; sinon le modèle refuse et le dit.",
+  [
+   [
+    "",
+    "Le dire"
+   ],
+   [
+    "true",
+    "Oublier le début"
+   ]
+  ]
+ ],
+ [
+  "lazy_load",
+  "Au démarrage d'EloBot",
+  "Attendre laisse la carte libre jusqu'à la première question.",
+  [
+   [
+    "",
+    "Charger le modèle"
+   ],
+   [
+    "true",
+    "Attendre la première question"
+   ]
+  ]
+ ]
+]

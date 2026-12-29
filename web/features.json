@@ -1,0 +1,44 @@
+[
+  {"group": "Discuter", "items": [
+    {"id": "new", "icon": "plus", "title": "Nouvelle discussion", "text": "Repartir d'une page blanche", "key": "Ctrl+Maj+O", "tkey": "Ctrl+N"},
+    {"id": "chats", "icon": "search", "title": "Mes discussions", "text": "Retrouver un mot dans tout ce qui a été dit", "tkey": "Ctrl+O"},
+    {"id": "attach", "icon": "clip", "title": "Joindre une image ou un fichier", "text": "Photo, code, texte : le modèle le lit"},
+    {"id": "think", "icon": "spark", "title": "Régler la réflexion", "text": "Rapide, Léger, Profond ou Maximal", "tkey": "Ctrl+E"},
+    {"id": "redo", "icon": "redo", "title": "Refaire la dernière réponse", "text": "L'ancienne version reste à côté"},
+    {"id": "picture", "icon": "img", "title": "Créer une image", "text": "Décris-la, Qwen-Image la dessine sur ton PC"},
+    {"id": "tools", "icon": "wrench", "title": "Donner des outils au modèle", "text": "Recherche, fichiers, services : tout serveur MCP"},
+    {"id": "export", "icon": "down", "title": "Enregistrer la discussion", "text": "Dans un fichier Markdown"},
+    {"id": "import", "icon": "up", "title": "Importer une discussion", "text": "Un fichier Markdown d'EloBot ou de Strata"}
+  ]},
+  {"group": "Modèles", "items": [
+    {"id": "switch", "icon": "swap", "title": "Changer de modèle", "text": "Parmi ceux installés sur ce PC"},
+    {"id": "install", "icon": "box", "title": "Installer un modèle", "text": "34 familles, avec ce qui tient sur ton PC", "tkey": "F2"},
+    {"id": "own", "icon": "file", "title": "Utiliser mon fichier GGUF", "text": "Un modèle que tu as déjà téléchargé"},
+    {"id": "context", "icon": "sliders", "title": "Changer le contexte ou les images", "text": "Ce que le modèle garde en tête, de 32K à 256K"},
+    {"id": "unload", "icon": "power", "title": "Libérer la carte graphique", "text": "Le modèle revient à la question suivante"}
+  ]},
+  {"group": "Vitesse", "items": [
+    {"id": "monitor", "icon": "pulse", "title": "Voir le moniteur", "text": "Débit, carte graphique, mémoire", "tkey": "F3"},
+    {"id": "bench", "icon": "gauge", "title": "Tester la vitesse", "text": "Deux questions, le débit réel en une minute"},
+    {"id": "tune", "icon": "bolt", "title": "Chercher les réglages les plus rapides", "text": "Une recherche d'environ 20 minutes"},
+    {"id": "check", "icon": "check", "title": "Vérifier le PC", "text": "Pilote, puissance, mémoire, disque, moteurs"},
+    {"id": "deep", "icon": "eye", "title": "Vues techniques du moteur", "text": "Experts du modèle, requêtes, image à partager"}
+  ]},
+  {"group": "Coder", "items": [
+    {"id": "code", "icon": "term", "title": "Coder avec EloBot Code", "text": "Il lit ton projet, écrit le code, lance les tests", "tkey": "F5"},
+    {"id": "codeweb", "icon": "globe", "title": "EloBot Code dans le navigateur", "text": "Les mêmes sessions, avec la souris"},
+    {"id": "harness", "icon": "plug", "title": "Ouvrir un autre harness", "text": "Claude Code, Codex, OpenCode, Cline…", "tkey": "F4"},
+    {"id": "api", "icon": "link", "title": "Copier l'adresse du modèle", "text": "Pour les outils OpenAI ou Anthropic"},
+    {"id": "lan", "icon": "phone", "title": "Utiliser EloBot sur mon téléphone", "text": "Sur le même Wi-Fi, avec une clé"}
+  ]},
+  {"group": "Réglages", "items": [
+    {"id": "system", "icon": "pen", "title": "Consignes et créativité", "text": "Ce que le modèle doit toujours respecter"},
+    {"id": "engine", "icon": "gear", "title": "Réglages du moteur", "text": "Mise en veille, mémoire, accélération"},
+    {"id": "theme", "icon": "moon", "title": "Thème clair ou sombre", "text": "Ou celui de Windows", "webonly": true},
+    {"id": "animate", "icon": "eye", "title": "Animer le logo", "text": "Le robot suit la souris, ou reste immobile"},
+    {"id": "update", "icon": "refresh", "title": "Mettre le moteur à jour", "text": "Avec un essai avant de remplacer l'ancien"},
+    {"id": "keys", "icon": "keyboard", "title": "Raccourcis clavier", "text": "Tout faire sans la souris", "key": "?", "tkey": "?"},
+    {"id": "web", "icon": "globe", "title": "Ouvrir la page web", "text": "Les mêmes discussions, dans le navigateur", "termonly": true},
+    {"id": "leave", "icon": "x", "title": "Quitter", "text": "En laissant le modèle en marche ou non", "tkey": "Ctrl+Q", "termonly": true}
+  ]}
+]
