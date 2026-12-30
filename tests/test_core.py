@@ -53,6 +53,9 @@ class Core(unittest.TestCase):
                 g = checks.gpu()
             self.assertEqual(g and tuple(g[k] for k in ("index", "name", "total", "limit", "cap", "screen")), expected)
 
+    def test_heaviest_programs(self):
+        self.assertRegex(checks.heaviest(2), r"^\S.* \d+,\d Go, \S.* \d+,\d Go$")
+
     def test_stopping_the_server_spares_the_installation(self):
         """Une installation lancée depuis la page est une fille du serveur : l'arrêter ne doit pas l'emporter."""
         wait = "import time; time.sleep(60)"

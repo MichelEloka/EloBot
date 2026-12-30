@@ -59,7 +59,11 @@ GitHub fabrique alors EloBot Code pour Windows, Linux et macOS et l'ajoute à la
 - **PolyStrata** : `TAG` dans `install.sh` et `install.cmd`.
 - **Antchonk** : `VERSION` et `ZIP` dans `elobot/antchonk.py`. Compare aussi `SIZES`, `CUDA` et `run_config` avec son dossier `rtx`. Pour
   essayer, renomme un éventuel dossier `Antchonk` placé dans EloBot ou à côté et retire `ELOBOT_ANTCHONK` (sinon c'est lui qui sert), arrête
-  EloBot, puis réinstalle le modèle : l'ancien moteur est remplacé.
+  EloBot, puis réinstalle le modèle : l'ancien moteur est remplacé. Le profil d'usage livré avec EloBot, `elobot/mistral.profile`, se refait
+  avec `elobot tune mistral --base` : le modèle écrit sur `elobot/questions.txt`. Deux profils appris de la même façon peuvent différer de 10 %
+  en vitesse : ne garde le nouveau que s'il gagne sur plusieurs mesures alternées avec l'ancien. Pour revenir à l'ancien :
+  `git restore elobot/mistral.profile`, puis `elobot config mistral -c 256k`, qui le redonne au moteur. Si la commande est coupée en route,
+  `elobot stop` arrête le serveur qu'elle avait lancé.
 
 ## Signaler un problème
 

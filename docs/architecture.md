@@ -26,7 +26,7 @@ celles du moteur, et EloBot ajoute sa page et ses propres routes sous `/elobot/`
 | `elobot/core.py` | ce que tout le monde partage : dossiers, serveur, modèles installés, discussions |
 | `elobot/serve.py` | le serveur |
 | `elobot/catalog.py` | la liste des modèles et leur installation ; `strata_job.py` pour ceux de Strata |
-| `elobot/antchonk.py` | le moteur de Mistral 5 Nano : où il marche, son installation, ses réglages |
+| `elobot/antchonk.py` | le moteur de Mistral 5 Nano : où il marche, son installation, ses réglages, son profil d'usage (`mistral.profile`, appris sur `questions.txt`) |
 | `elobot/harness.py` | les réglages donnés à chaque harness |
 | `elobot/tui.py`, `mascot.py`, `logo.py` | l'interface de terminal, faite avec [Textual](https://textual.textualize.io), et son robot |
 | `elobot/checks.py` | `elobot doctor` |

@@ -40,7 +40,7 @@ jobs:
       - run: python code/build.py
       - name: Essai avec un faux modèle
         run: python -X utf8 -m unittest tests.test_code -v
-      - run: python -m zipfile -c "elobot-code-${{ matrix.system }}.zip" "code/bin/${{ matrix.exe }}"
+      - run: python -m zipfile -c "elobot-code-${{ matrix.system }}.zip" "code/bin/${{ matrix.exe }}" code/LICENSE-OpenCode
       - if: github.event_name == 'release'
         run: gh release upload "$TAG" "elobot-code-${{ matrix.system }}.zip" --clobber
 

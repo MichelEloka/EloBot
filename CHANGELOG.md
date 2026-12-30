@@ -3,6 +3,16 @@
 Les numéros suivent [SemVer](https://semver.org/lang/fr/) : le premier change quand une ancienne installation ne marche plus telle quelle,
 le deuxième pour une nouveauté, le troisième pour une correction.
 
+## [1.2.0] - 2026-12-30
+
+- **Mistral 5 Nano plus rapide** : 91 à 99 tokens/s sur une carte de 8 Go, contre 79 à 88. Le moteur garde en mémoire les parties du modèle qui
+  servent le plus ; EloBot lui donne un classement appris en faisant écrire le modèle, au lieu de celui du moteur, tiré de textes lus.
+- **Mémoire** : tant que ce modèle est chargé, quand la mémoire libre manque, les programmes à l'arrière-plan cèdent leur place en mémoire
+  vive avant que le moteur ne rende des parties du modèle. La garde du moteur, qui laisse de la mémoire à Windows, est active à chaque démarrage.
+- **`elobot doctor`** nomme les programmes qui tiennent le plus de mémoire quand elle manque.
+
+Après la mise à jour, `elobot config mistral -c 256k` applique ces réglages à un Mistral 5 Nano déjà installé.
+
 ## [1.1.0] - 2026-12-29
 
 - **Mistral 5 Nano** : 95 milliards de paramètres, 7 actifs, lit les images. Sous Windows avec une carte RTX 30, 40 ou 50 de 8 Go ou plus, il passe
@@ -26,6 +36,7 @@ Première version.
 - **Systèmes** : Windows, Linux et macOS (puce Apple), avec un installeur pour chacun.
 - **Moteur** : PolyStrata v0.2.20-poly.18.
 
+[1.2.0]: https://github.com/MichelEloka/EloBot/releases/tag/v1.2.0
 [1.1.0]: https://github.com/MichelEloka/EloBot/releases/tag/v1.1.0
 [1.0.1]: https://github.com/MichelEloka/EloBot/releases/tag/v1.0.1
 [1.0.0]: https://github.com/MichelEloka/EloBot/releases/tag/v1.0.0

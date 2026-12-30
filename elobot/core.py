@@ -461,7 +461,7 @@ def _antchonk_models() -> list[dict]:
         if "exe" not in c:                            # <nom>.shared-settings.json, que le serveur écrit à côté
             continue
         options, quant = [*c["args"], *c["user_args"]], f.stem.removeprefix("nemochonk-").upper()
-        problem = _missing([c["exe"], c["tokenizer"], *c["lib_dirs"], *options])
+        problem = _missing([c["exe"], c["tokenizer"], *c["lib_dirs"], *options, *c["env"].values()])      # dont le profil d'usage : sans lui, le moteur est lent sans le dire
         rows.append({"id": f.stem, "title": f"{NAMES['nemochonk']} {quant}", "config": str(f), "ok": problem is None, "problem": problem,
                      "context": c["ctx"], "images": "--vision" in options, "quant": quant, "engine": "antchonk"})
     return rows

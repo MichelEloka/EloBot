@@ -32,7 +32,7 @@ STAMP = HERE / "bin" / "version.txt"                    # la version d'EloBot do
 
 
 def fetch(name: str, folder: Path) -> Path | None:
-    """Un fichier de la version ; None s'il n'y est pas. Le dépôt peut être privé : la commande gh, si elle est connectée, y a accès."""
+    """Un fichier de la version ; None s'il n'y est pas."""
     out = folder / name
     try:
         with urllib.request.urlopen(f"https://github.com/{REPO}/releases/download/{TAG}/{name}", timeout=30) as r, open(out, "wb") as f:
@@ -40,10 +40,7 @@ def fetch(name: str, folder: Path) -> Path | None:
         return out
     except (urllib.error.URLError, OSError):
         out.unlink(missing_ok=True)
-    gh = shutil.which("gh")
-    if gh and subprocess.run([gh, "release", "download", TAG, "-R", REPO, "-p", name, "-D", str(folder), "--clobber"], capture_output=True).returncode == 0:
-        return out if out.is_file() else None
-    return None
+        return None
 
 
 def download() -> bool:

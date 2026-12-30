@@ -354,11 +354,14 @@ def cmd_doctor(_args) -> int:
 
 def cmd_tune(args) -> int:
     """Le réglage automatique du moteur : il lui faut toute la carte, donc le serveur s'arrête pendant ce temps."""
-    h = core.health()
+    h, base = core.health(), "--base" in args
+    args = [a for a in args if a != "--base"]
     model = core.find_model(" ".join(args)) if args else core.find_model(h["id"]) if h else core.default_model()
-    if model["engine"] == "antchonk":
-        raise core.EloError("Antchonk se règle tout seul à chaque démarrage : il n'y a rien à chercher.")
     c = console()
+    if model["engine"] == "antchonk":
+        if not base:
+            raise core.EloError("Antchonk se règle tout seul à chaque démarrage, et EloBot lui donne déjà son profil d'usage : il n'y a rien à chercher.")
+        return learn_profile(model, h)
     c.print(f"Recherche des réglages les plus rapides pour [b]{core.short_title(model['id'])}[/].\n[#a9b8d8]Compte environ 20 minutes. EloBot est arrêté pendant ce temps ; "
             "ne lance rien de lourd. Si rien ne va plus vite, rien ne change.[/]")
     if input("Commencer ? [O/n] ").strip().lower() not in ("", "o", "oui", "y"):
@@ -369,6 +372,26 @@ def cmd_tune(args) -> int:
     if h:
         cmd_start([model["id"]])
     return code
+
+
+def learn_profile(model: dict, running: dict | None) -> int:
+    """`elobot tune NOM --base`, pour qui développe EloBot : refait le profil d'usage livré avec lui (CONTRIBUTING.md)."""
+    from elobot import antchonk
+    c = console()
+    c.print(f"[b]{core.short_title(model['id'])}[/] va écrire sur les questions d'EloBot pendant que le moteur note les parties du modèle qui servent.\n"
+            f"[#a9b8d8]Le résultat remplace {antchonk.LEARNED.name}. Compte environ 3 minutes. EloBot est arrêté pendant ce temps.[/]")
+    if input("Commencer ? [O/n] ").strip().lower() not in ("", "o", "oui", "y"):
+        return 1
+    if running:
+        core.stop_server()
+    try:
+        with c.status("[#a9b8d8]Démarrage…[/]", spinner="dots", spinner_style="#5db2ff") as status:
+            tokens = antchonk.learn(model, lambda i, n: status.update(f"[#a9b8d8]Question {i} sur {n}[/]"))
+        c.print(f"[#34d399]✓[/] Appris sur {tokens} tokens. Compare la vitesse avec celle d'avant, sur plusieurs mesures, avant de garder ce profil.")
+    finally:
+        if running:
+            cmd_start([model["id"]])
+    return 0
 
 
 def cmd_update(_args) -> int:

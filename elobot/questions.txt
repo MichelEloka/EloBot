@@ -1,0 +1,24 @@
+Explique à un enfant de dix ans pourquoi le ciel est bleu.
+Rédige une lettre de motivation courte pour un poste de technicien réseau.
+Quels sont les avantages et les inconvénients d'une voiture électrique ? Réponds avec une liste.
+Résume l'histoire de la Révolution française en six phrases.
+Je dors mal depuis une semaine. Donne-moi des conseils pratiques.
+Compare un contrat à durée déterminée et un contrat à durée indéterminée dans un tableau.
+Écris un petit poème sur la pluie en ville.
+Planifie un week-end de trois jours à Lisbonne avec un budget serré.
+Écris une fonction Python qui lit un fichier CSV et renvoie la moyenne de chaque colonne numérique.
+Écris en TypeScript un composant React qui affiche une liste de tâches avec un bouton pour en ajouter.
+Corrige ce code et explique l'erreur : for i in range(10) print(i)
+Écris une requête SQL qui donne les cinq clients ayant le plus dépensé ce mois-ci.
+Écris un script Bash qui sauvegarde un dossier dans une archive datée et supprime celles de plus de sept jours.
+Explique ce que fait cette expression régulière : ^[\w.+-]+@[\w-]+\.[\w.]+$
+Écris les tests unitaires d'une fonction qui valide un numéro de téléphone français.
+Donne un fichier docker-compose pour une application web avec PostgreSQL et Redis, et explique chaque service.
+Explain how a hash table works and when it gets slow.
+Write a short product description for a waterproof hiking backpack.
+What are the main causes of inflation? Answer in five bullet points.
+Write a polite email asking a supplier for a quote and a delivery date.
+Write a Go function that reverses a linked list, with comments.
+Write a Rust function that counts the words of a text file and handles errors.
+Refactor this JavaScript to async/await: fetch(url).then(r => r.json()).then(d => console.log(d)).catch(e => console.error(e))
+Give a JSON example of a user profile with nested addresses, then its JSON Schema.

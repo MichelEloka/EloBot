@@ -3,7 +3,8 @@
 ## D'abord
 
 1. `elobot doctor` : un PC portable doit être branché, en mode Performance. Sur batterie, la carte graphique est bridée.
-2. `elobot tune` cherche tout seul de meilleurs réglages, en 20 minutes environ. Si rien ne va plus vite, rien ne change.
+2. `elobot tune` cherche tout seul de meilleurs réglages, en 20 minutes environ. Si rien ne va plus vite, rien ne change. Il ne sert pas à
+   Mistral 5 Nano, qui a sa section plus bas.
 
 ## Réglages mesurés sur une carte de 8 Go
 
@@ -56,13 +57,26 @@ Même PC, version IQ2_XXS (28 Go), contexte de 256K, quatre questions posées de
 | Moteur | Écriture |
 |---|---:|
 | Strata | 30 à 35 tokens/s |
-| **Antchonk** | **63 à 92 tokens/s**, 76 dans EloBot |
+| Antchonk, avec le profil d'usage du moteur | 79 à 88 tokens/s |
+| **Antchonk, avec celui d'EloBot** | **91 à 99 tokens/s** |
 
-Il lit un texte de 17 000 tokens en 6 secondes. Avec 50 000 tokens en mémoire, il écrit encore à 60 tokens/s.
+Il lit un texte de 17 000 tokens en 7 secondes. Avec 50 000 tokens en mémoire, il écrit encore à 60 tokens/s.
 
-- **La mémoire vive décide de la vitesse.** Le moteur en prend 17 Go. Sur un PC de 32 Go, ferme le navigateur et les jeux : ce qui ne tient plus
-  est relu depuis le SSD.
-- **Sans écran branché sur la carte**, EloBot ne laisse que 512 Mo de sa mémoire à Windows, au lieu de 1 024 : une plus grande part du modèle
-  y tient, et il est un peu plus rapide en moyenne (78 tokens/s contre 75). Il en décide à l'installation. Si tu branches un écran sur la carte
-  ensuite, relance `elobot config mistral -c 256k`.
-- `elobot tune` ne sert pas à ce modèle : ses réglages sont ceux de l'auteur d'Antchonk et d'EloBot.
+Ce modèle est fait de 28 couches de 512 « experts », et chaque token en prend dix par couche. Il ne tient pas en entier dans 32 Go : le moteur
+garde sur la carte et en mémoire vive les experts qui servent le plus, et relit les autres depuis le SSD. Le chronomètre du moteur
+(`NCX_C2_TIME=1`) compte alors environ 4 ms par token pour la carte et 4 à 5 ms pour le processeur, relectures comprises.
+
+- **Le profil d'usage.** Le moteur choisit ce qu'il garde d'après un classement des experts. Le sien vient de textes lus, et une réponse écrite
+  n'en prend pas les mêmes : sur des questions jamais vues, 8 % des demandes tombaient sur un expert laissé hors de la mémoire, contre 3 % avec
+  le classement d'EloBot (`elobot/mistral.profile`), appris en faisant écrire le modèle sur `elobot/questions.txt`.
+- **La mémoire libre.** Le moteur fixe à son démarrage, d'après la mémoire libre à ce moment, ce qu'il garde pour toute la séance. Lancé alors que
+  d'autres programmes l'occupaient, il n'en gardait que 9 Go au lieu de 14,6 et écrivait à 53 tokens/s : ferme le navigateur et les jeux avant de le
+  lancer, ou relance-le (`elobot restart`) après quelques réponses. `elobot doctor` nomme les programmes qui tiennent le plus de mémoire. Ensuite,
+  quand la mémoire libre passe sous 1,75 Go, EloBot fait sortir de la mémoire vive les pages des programmes à l'arrière-plan, au plus une fois toutes
+  les cinq minutes, pour que le moteur n'ait pas à rendre des experts qu'il relirait. Ces programmes répondent plus lentement quand tu y reviens.
+- **La carte.** Sans écran branché dessus, EloBot ne laisse que 512 Mo de sa mémoire à Windows, au lieu de 1 024 (78 tokens/s contre 75 avec le
+  profil du moteur). Il en décide à l'installation : si tu branches un écran sur la carte ensuite, relance `elobot config mistral -c 256k`.
+
+Essayé sans gain sur ce PC, et donc laissé comme le moteur le règle : le nombre de fils de calcul (97 tokens/s avec 12, 16 ou 20, mais 62 avec
+24), les seuls cœurs rapides du processeur, une priorité plus haute, les brouillons de tokens, moins d'échanges entre la carte et la mémoire, et
+une réserve de carte encore plus petite.

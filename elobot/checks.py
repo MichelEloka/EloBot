@@ -23,6 +23,23 @@ def gpu() -> dict | None:
     return max(cards, key=lambda c: c["total"], default=None)
 
 
+def heaviest(count: int = 3) -> str:
+    """Les programmes qui tiennent le plus de mémoire, hors EloBot et son moteur : « navigateur 4,1 Go, jeu 2,4 Go »."""
+    import psutil
+    from contextlib import suppress
+    roots = [psutil.Process(), core._own_process()]
+    with suppress(psutil.Error):                      # un serveur lancé dans une fenêtre (`elobot serve`) : celui qui écoute sur notre port
+        roots += [psutil.Process(c.pid) for c in psutil.net_connections("tcp") if c.status == psutil.CONN_LISTEN and c.laddr.port == core.port()]
+    ours = {p.pid for root in roots if root for p in (root, *root.children(recursive=True))}
+    held: dict = {}
+    for p in psutil.process_iter(["pid", "name", "memory_info"]):
+        m = p.info["memory_info"]
+        if m and p.info["pid"] not in ours:
+            name = (p.info["name"] or "?").removesuffix(".exe")
+            held[name] = held.get(name, 0) + getattr(m, "private", m.rss)
+    return ", ".join(f"{name} {core.fr(size / 2**30)} Go" for name, size in sorted(held.items(), key=lambda x: -x[1])[:count])
+
+
 def run() -> list[dict]:
     """[{"state": "ok" | "warn" | "bad", "name", "text"}]"""
     import psutil
@@ -49,7 +66,8 @@ def run() -> list[dict]:
         add("warn", "Alimentation", "Le PC est sur batterie : la carte graphique est bridée.")
     ram = psutil.virtual_memory()
     free = ram.available / 2**30
-    add("ok" if free > 2 else "warn", "Mémoire vive", f"{core.fr(free)} Go libres sur {ram.total / 2**30:.0f} Go" + ("" if free > 2 else " : ferme d'autres programmes"))
+    add("ok" if free > 2 else "warn", "Mémoire vive", f"{core.fr(free)} Go libres sur {ram.total / 2**30:.0f} Go"
+        + ("" if free > 2 else f" : ferme d'autres programmes. Les plus gros : {heaviest()}"))
     disk = shutil.disk_usage(core.engine_root()).free / 1e9
     add("ok" if disk > 40 else "warn", "Disque", f"{disk:.0f} Go libres" + ("" if disk > 40 else " : trop peu pour la plupart des modèles"))
     rows = core.installed()

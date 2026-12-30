@@ -96,7 +96,7 @@ elobot help                every command
 ## Going further
 
 [Architecture](docs/architecture.md), [contributing](CONTRIBUTING.md), [installation details](docs/installation.md) and
-[speed settings](docs/vitesse.md) are in French. Issues in English are welcome.
+[speed settings](docs/vitesse.md) are in French. [Issues](https://github.com/MichelEloka/EloBot/issues) in English are welcome.
 
 ## License
 

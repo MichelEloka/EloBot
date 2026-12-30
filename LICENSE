@@ -1,11 +1,6 @@
 MIT License
 
-EloBot
 Copyright (c) 2026 MichelEloka
-
-EloBot runs on PolyStrata, which is distributed under the same MIT License:
-Copyright (c) 2026 Niko1221 and the Strata contributors
-Copyright (c) 2026 VecSzn and the PolyStrata contributors
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -24,12 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
-----------------------------------------------------------------------------
-Bundled in this folder, under their own licenses:
-  web/vendor/katex   KaTeX, MIT License (web/vendor/katex/LICENSE)
-  web/fonts          Outfit, SIL Open Font License 1.1 (web/fonts/OFL.txt)
-  code/              EloBot Code is a modified copy of OpenCode 2.6.7, MIT License,
-                     Copyright (c) 2025 opencode (code/LICENSE-OpenCode). It is not made
-                     by or affiliated with the OpenCode team. Third-party notices of its
-                     web page: code/web/THIRD_PARTY_NOTICES.md

@@ -1,4 +1,4 @@
-"""Antchonk, le moteur fait pour Mistral 5 Nano : où il marche, ce qu'il propose, son installation et son retrait.
+"""Antchonk, le moteur fait pour Mistral 5 Nano : où il marche, ce qu'il propose, son installation, sa vitesse et son retrait.
 
     python antchonk.py SPEC.json      le travail d'installation, lancé par catalog.py
 
@@ -9,9 +9,12 @@ from __future__ import annotations
 
 import os
 import shutil
+import struct
 import subprocess
 import sys
+import time
 import zipfile
+from array import array
 from contextlib import suppress
 from pathlib import Path
 from typing import NamedTuple
@@ -43,6 +46,14 @@ READER = ("NemoChonk-Nano-95B-A7B-Vision.strata", 1742110720, "61441ddcea8bba6e7
 DRAFTER = ("NemoChonk-Nano-95B-A7B-DMTP5.strata", 1075544064, "af6e03223b72cf7533fee38bd378751f35c94bb081b6051ea75d68ab227aa86a")
 DRAFT_FROM = 11                                       # Gio de carte : en dessous, les experts qui tiennent à sa place valent mieux
 CONTEXT = 262144
+# Le modèle est fait de 28 couches de 512 experts, et chaque token en prend 10 par couche. Le moteur garde en mémoire les plus pris d'après un
+# profil d'usage ; le sien vient de textes lus, alors qu'une réponse écrite en prend d'autres (docs/vitesse.md).
+LAYERS, EXPERTS, TAKEN = 28, 512, 10
+LEARNED = Path(__file__).with_name("mistral.profile")  # le profil d'EloBot, appris en faisant écrire le modèle sur questions.txt (CONTRIBUTING.md)
+PROFILE = ANTCHONK / "usage.profile"                  # sa copie, dans le dossier que le moteur sait lire
+QUESTIONS = Path(__file__).with_name("questions.txt")
+OURS = 0.7                                            # part de ce qui est appris ; le reste vient du profil du moteur, pour ce qu'aucune question n'a montré
+LOW = 1.75 * 2**30                                    # octets libres : à 1,25 Gio, le moteur rend à Windows des parties du modèle, qu'il relira du SSD
 
 
 # ------------------------------------------------------------------------------------------------ catalogue
@@ -183,14 +194,17 @@ def run_config(name: str, rtx: Path, libs: Path, model: Path, options: dict, con
     shipped, spare = core.read_json(rtx / "config.json"), _spare(experts, pc.card, pc.ram)
     options = {**dict(zip(shipped["engine_args"][::2], shipped["engine_args"][1::2])), **options,
                "--conversation-cache-mib": "8192" if spare >= 16 else "4096" if spare >= 8 else "1024", "--ram-gib": "-1", "--vram-gib": "0"}
-    if not pc.screen:                                 # sans écran, Windows n'a presque rien sur la carte : plus d'experts y tiennent (mesuré, docs/vitesse.md)
+    if not pc.screen:                                 # sans écran, Windows n'a presque rien sur la carte : plus d'experts y tiennent (docs/vitesse.md)
         options["--vram-reserve-mib"] = "512"
     if pc.card >= experts + 8:                        # tout tient sur la carte : la mémoire des longues lectures est prise d'avance
         options["--tmax"] = "4096"
+    env = {"NCX_PROFILE": str(PROFILE), **shipped["engine_env"]}
+    if spare < 8:                                     # mémoire juste : avec une valeur, la garde du moteur existe à chaque démarrage. Sans elle,
+        env["NCX_FILE_RAM_GIB"] = "1.5"               # elle manquait certains jours, et la mémoire libre est tombée à zéro
     return {"arch": "nemochonk", "family": "nemochonk", "backend": "cuda", "exe": str(rtx / "engine" / "antchonk.exe"), "cwd": str(rtx / "engine"),
             "lib_dirs": [str(libs)], "log": str(ANTCHONK / f"{name}.log"), "model": str(model), "tokenizer": str(ANTCHONK / "tokenizer"),
             "gpu": pc.index, "ctx": context, "max_tokens": shipped["max_tokens"], **shipped["server"], "model_name": name,
-            "env": {"NCX_PROFILE": str(rtx / "experts.profile"), **shipped["engine_env"]},
+            "env": env,
             "args": ["--model", str(model), "--ctx", str(context), "--max-ctx", str(context)],
             "user_args": [x for pair in options.items() for x in pair]}
 
@@ -217,12 +231,102 @@ def install(spec: dict) -> None:
         script = str(rtx / "tokenizer_from_gguf.py")
         if subprocess.call([sys.executable, "-X", "utf8", "-I", "-B", script, str(model), str(words)], stdin=subprocess.DEVNULL):
             setup.fail("Le vocabulaire du modèle n'a pas pu être lu.", "Le détail est dans le journal d'installation.")
+    shutil.copyfile(LEARNED, PROFILE)
     name = f"nemochonk-{quant.lower()}"
     config = ANTCHONK / f"{name}.json"
     before = core.read_json(config, {})
     chosen = {k: before[k] for k, *_ in core.read_json(core.WEB / "engine.json") if k in before}      # dans Réglages, Moteur : gardé
     core.write_json(config, {**run_config(name, rtx, libs, model, options, spec["context"] or CONTEXT, experts, pc), **chosen})
     setup.event("done", run_config=str(config))
+
+
+# ------------------------------------------------------------------------------------------------ vitesse
+
+def others_rest() -> None:
+    """Windows sort de la mémoire vive les pages des autres programmes, sauf celui dont la fenêtre est devant. Ils les retrouvent en y revenant."""
+    import ctypes
+    import psutil
+    kernel, user, me, front = ctypes.windll.kernel32, ctypes.windll.user32, psutil.Process(), ctypes.c_ulong()
+    kernel.OpenProcess.restype = user.GetForegroundWindow.restype = ctypes.c_void_p
+    user.GetWindowThreadProcessId(ctypes.c_void_p(user.GetForegroundWindow()), ctypes.byref(front))
+    spared = {me.pid, *(p.pid for p in me.parents()), *(c.pid for c in me.children(recursive=True))}      # ni EloBot, ni son moteur
+    with suppress(psutil.Error):                      # ni le programme que la personne a sous les yeux : lui et ceux du même nom qu'il a lancés
+        app = psutil.Process(front.value) if front.value else None
+        while app and app.parent() and app.parent().name() == app.name():
+            app = app.parent()
+        spared |= {app.pid, *(c.pid for c in app.children(recursive=True) if c.name() == app.name())} if app else set()
+    for pid in psutil.pids():
+        handle = pid not in spared and kernel.OpenProcess(0x1100, False, pid)      # droit de régler sa mémoire ; Windows le refuse pour ses propres programmes
+        if handle:
+            ctypes.windll.psapi.EmptyWorkingSet(ctypes.c_void_p(handle))
+            kernel.CloseHandle(ctypes.c_void_p(handle))
+
+
+def keep_room(working) -> None:
+    """Tant que le serveur tourne. `working()` : le modèle est en train de répondre. Quand la mémoire libre approche du seuil où le moteur
+    rendrait des parties du modèle, ce sont les autres programmes qui font place, au plus une fois toutes les cinq minutes : c'est ce que
+    Windows ferait sans la garde du moteur."""
+    import psutil
+    while True:
+        time.sleep(1)
+        if working() and psutil.virtual_memory().available < LOW:
+            others_rest()
+            print("[elobot] mémoire juste : les programmes à l'arrière-plan font place au modèle", flush=True)
+            time.sleep(300)
+
+
+def uses(trace: Path) -> tuple[list[int], int]:
+    """(le nombre de fois où chaque expert a servi, le nombre de tokens), d'après ce que le moteur note avec NCX_ROUTE_TRACE :
+    pour chaque couche de chaque passe, trois int32 (couche, tokens, position), puis les dix experts de chaque token en uint16."""
+    data, count, tokens, at = trace.read_bytes(), [0] * (LAYERS * EXPERTS), 0, 0
+    while at + 12 <= len(data):
+        layer, n, _position = struct.unpack_from("<3i", data, at)
+        if not (0 <= layer < LAYERS and n > 0 and at + 12 + 2 * TAKEN * n <= len(data)):
+            break                                     # la fin d'une trace coupée
+        for expert in struct.unpack_from(f"<{TAKEN * n}H", data, at + 12):
+            count[layer * EXPERTS + expert % EXPERTS] += 1
+        tokens += n if layer == 0 else 0
+        at += 12 + 2 * TAKEN * n
+    return count, tokens
+
+
+def write_profile(count: list[int], tokens: int, engine: Path, out: Path) -> None:
+    """Le profil d'usage, au format du moteur : « C2PR », le nombre de couches et d'experts, puis les usages par token de chaque expert."""
+    theirs = engine.read_bytes()
+    if theirs[:4] != b"C2PR" or len(theirs) < 12 + 4 * LAYERS * EXPERTS or struct.unpack_from("<2i", theirs, 4)[1] != EXPERTS:
+        raise core.EloError(f"Le profil d'usage du moteur n'a plus le format attendu : {engine}")
+    prior = array("f")
+    prior.frombytes(theirs[12:12 + 4 * LAYERS * EXPERTS])
+    mixed = array("f", (OURS * n / tokens + (1 - OURS) * p for n, p in zip(count, prior)))
+    out.write_bytes(b"C2PR" + struct.pack("<2i", LAYERS, EXPERTS) + mixed.tobytes())
+
+
+def learn(model: dict, each=None) -> int:
+    """Refait le profil d'EloBot : le modèle écrit sur questions.txt pendant que le moteur note les experts qu'il prend.
+    Le serveur doit être arrêté, et l'est de nouveau à la fin. Rend le nombre de tokens notés."""
+    cfg = core.read_json(Path(model["config"]))
+    asks = [q for q in QUESTIONS.read_text(encoding="utf-8").splitlines() if q.strip()]
+    trace, config = ANTCHONK / "apprend.trace", ANTCHONK / "apprend.json"
+    core.write_json(config, {**cfg, "env": {**cfg["env"], "NCX_ROUTE_TRACE": str(trace)}})
+    try:
+        core.wait_ready(core.start_server({**model, "config": str(config)}))
+        for i, ask in enumerate(asks):                # une fois sur deux en réfléchissant : les deux façons d'écrire
+            if each:
+                each(i + 1, len(asks))
+            for _ in core.stream_chat([{"role": "user", "content": ask}], effort=("none", "high")[i % 2], max_tokens=300):
+                pass
+            if not (trace.is_file() and trace.stat().st_size):
+                raise core.EloError("Le moteur ne note rien sur ce PC : tout le modèle y tient sur la carte, et le profil d'usage ne lui sert pas.")
+    finally:
+        core.stop_server()                            # le moteur finit d'écrire sa trace en s'arrêtant
+        count, tokens = uses(trace) if trace.is_file() else ([], 0)
+        for f in ANTCHONK.glob("apprend.*"):
+            f.unlink()
+    if tokens < 1000:
+        raise core.EloError("Le moteur n'a presque rien noté : le profil d'usage reste celui d'avant.")
+    write_profile(count, tokens, Path(cfg["exe"]).parents[1] / "experts.profile", LEARNED)
+    shutil.copyfile(LEARNED, PROFILE)
+    return tokens
 
 
 # ------------------------------------------------------------------------------------------------ suppression

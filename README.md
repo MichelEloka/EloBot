@@ -101,10 +101,11 @@ elobot help                toutes les commandes
 
 ## Licence
 
-[MIT](LICENSE) : tu peux utiliser, modifier et redistribuer EloBot, même dans un produit payant, en gardant la notice de licence.
+[MIT](LICENSE) : tu peux utiliser, modifier et redistribuer EloBot, même dans un produit payant, en gardant la notice de licence. Ce qui
+vient d'autres projets est listé dans [THIRD-PARTY.md](THIRD-PARTY.md).
 
 EloBot Code est une copie modifiée d'[OpenCode](https://github.com/anomalyco/opencode) 2.6.7, sous [licence MIT](code/LICENSE-OpenCode). Il
 n'est ni fait ni soutenu par l'équipe d'OpenCode. Le moteur PolyStrata est aussi sous licence MIT ; l'installeur le prend sur son propre dépôt.
 [Antchonk](https://github.com/Makdok/antchonk) (MIT), de Makdok, sert à Mistral 5 Nano sous Windows et se télécharge avec ce modèle.
-Strata, un autre moteur facultatif, a ses propres conditions : EloBot sait le lancer s'il est installé, sans contenir son code. La page
+Strata, un autre moteur facultatif, est aussi sous licence MIT : EloBot sait le lancer s'il est installé, sans contenir son code. La page
 utilise KaTeX (MIT) pour les formules et la police Outfit (OFL). Chaque modèle a sa propre licence, affichée avant de l'installer.

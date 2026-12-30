@@ -107,3 +107,4 @@ bloque. Regarde aussi `elobot logs` : il faut presque toute la mémoire d'un PC 
 **Le port 8081 est déjà pris.** Choisis-en un autre avec la variable `ELOBOT_PORT`.
 
 **EloBot Code ne s'installe pas.** Le reste d'EloBot marche sans lui. Installe Node.js, puis lance `elobot code install --build`.
+Son programme n'est pas signé : le Contrôle intelligent des applications de Windows peut le bloquer.

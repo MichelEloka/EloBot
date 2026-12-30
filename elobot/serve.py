@@ -16,7 +16,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from elobot import __version__, catalog, checks, core, harness  # noqa: E402
+from elobot import __version__, antchonk, catalog, checks, core, harness  # noqa: E402
 
 ENGINE_ID = core.RUN_ENGINE
 sys.path.insert(0, str(core.root(ENGINE_ID)))
@@ -218,6 +218,8 @@ def hub_from_config(cfg, path=None):
 def make_handler(svc):
     base = _make_handler(svc)
     threading.Thread(target=_watch_sleep, args=(svc,), daemon=True).start()
+    if ENGINE_ID == "antchonk":
+        threading.Thread(target=antchonk.keep_room, args=(lambda: svc.loaded() and svc.status["busy"],), daemon=True).start()
     if ENGINE_ID == "poly":                            # un harness qui nomme un autre modèle installé le fait charger, au lieu d'être refusé
         svc.switch_on_request = True
 
