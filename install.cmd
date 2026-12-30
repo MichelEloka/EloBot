@@ -17,8 +17,8 @@ where git >nul 2>nul
 if errorlevel 1 echo Git est introuvable. Installe-le depuis https://git-scm.com puis relance install.cmd. & exit /b 1
 echo.
 echo [1/2] Le moteur PolyStrata %TAG%
-git -c advice.detachedHead=false clone --depth 1 --branch %TAG% https://github.com/simplexai-labs/PolyStrata.git "%ENGINE%"
-if errorlevel 1 echo Le moteur n'est pas venu de GitHub. Regarde ta connexion, puis relance install.cmd. & exit /b 1
+git -c advice.detachedHead=false clone -c core.longpaths=true --depth 1 --branch %TAG% https://github.com/simplexai-labs/PolyStrata.git "%ENGINE%"
+if errorlevel 1 echo Le moteur n'est pas venu de GitHub. Regarde le message au-dessus et ta connexion, efface "%ENGINE%", puis relance install.cmd. & exit /b 1
 
 :engine
 if exist "%PY%" goto app

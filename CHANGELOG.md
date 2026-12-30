@@ -10,6 +10,7 @@ le deuxième pour une nouveauté, le troisième pour une correction.
 - **Mémoire** : tant que ce modèle est chargé, quand la mémoire libre manque, les programmes à l'arrière-plan cèdent leur place en mémoire
   vive avant que le moteur ne rende des parties du modèle. La garde du moteur, qui laisse de la mémoire à Windows, est active à chaque démarrage.
 - **`elobot doctor`** nomme les programmes qui tiennent le plus de mémoire quand elle manque.
+- **Installation sous Windows** : elle marche aussi dans un dossier au chemin long.
 
 Après la mise à jour, `elobot config mistral -c 256k` applique ces réglages à un Mistral 5 Nano déjà installé.
 
